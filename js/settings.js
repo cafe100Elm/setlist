@@ -5,7 +5,7 @@ import { importFile, makeBackup, makeCSV } from './io.js';
 import { paceNote } from './coach.js';
 import { openTour } from './tour.js';
 import { saveFile, shareApp, copyText, appUrl } from './share.js';
-import { syncInfo, signIn, signOutSync, syncNow } from './sync.js';
+import { syncInfo, signIn, signOutSync, syncNow, resetSignIn } from './sync.js';
 import { inviteReady, shareInvite, copyInvite } from './friends.js';
 import { esc, num, fmtDate, plural, isIOS, isAndroid, isStandalone, clock } from './util.js';
 
@@ -46,6 +46,7 @@ function syncSection() {
     h += `<p class="muted">Optional. Sign in with Google on each of your devices and your log, routines and settings stay the same on all of them. Skip it and nothing leaves this device.</p>
       ${msg}
       <button class="btn big" data-a="sync-in"${busy ? ' disabled' : ''}>${busy ? 'Connecting…' : y.phase === 'tap' ? 'Continue with Google' : 'Sign in with Google'}</button>
+      ${busy ? '<button class="link sync-reset" data-a="sync-reset">Not getting anywhere? Start again</button>' : ''}
       <p class="muted small">A private copy of your log is kept in the cloud under your Google account. Only you can open it, apart from the recent workouts you let approved followers see (Friends). Sync starts once a friend who already uses it accepts your request to follow them.</p>`;
   } else if (y.wait) {
     h += `<p class="muted">Signed in as <b>${esc(y.email || 'your Google account')}</b>.</p>
@@ -136,6 +137,7 @@ on('install', async () => {
   refresh();
 });
 on('sync-in', () => { signIn(); });
+on('sync-reset', () => resetSignIn());
 on('sync-now', () => { syncNow(); toast('Checking for changes…'); });
 on('sync-out', async () => {
   const y = syncInfo();

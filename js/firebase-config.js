@@ -8,4 +8,9 @@ export default {
   storageBucket: 'setlist-log-sync.firebasestorage.app',
   messagingSenderId: '970940007536',
   appId: '1:970940007536:web:b9ec1a0fae71982bf520b5',
+  // Google's public id for this app's sign-in, and the app addresses Google may send a person back to
+  // after they sign in on Google's own page. Each address must also be listed on that id in the Google
+  // Cloud console (Credentials → the Web client → Authorized redirect URIs), or Google shows an error.
+  googleClientId: '970940007536-1kqedm4r6k4mohc95foldem7ru6hfffo.apps.googleusercontent.com',
+  signInReturn: ['https://cafe100elm.github.io/setlist/', 'http://localhost:8817/'],
 };

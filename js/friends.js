@@ -52,6 +52,7 @@ function signInBlock(s) {
     ${s.invite && isIOS() && !isStandalone() ? `<p class="muted small">Planning to add Setlist to your home screen? Do that first, then open Friends there and type the code ${esc(s.invite.code)}: the home-screen app signs in separately from this browser page.</p>` : ''}
     ${s.note ? `<p class="sync-note">${esc(s.note)}</p>` : ''}
     <button class="btn primary big" data-a="sync-in"${wait ? ' disabled' : ''}>${wait ? 'Connecting…' : again ? 'Sign in again' : s.phase === 'tap' ? 'Continue with Google' : 'Sign in with Google'}</button>
+    ${wait ? '<button class="link sync-reset" data-a="sync-reset">Not getting anywhere? Start again</button>' : ''}
     <p class="muted small">Signing in keeps a private copy of your log under your Google account. That is what keeps your own devices in step, and what lets followers you approve see your recent workouts. Your notes are never shared.</p>
   </section>`;
 }

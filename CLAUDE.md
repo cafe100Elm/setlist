@@ -83,8 +83,22 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
 - "Erase everything" signs the device out first and leaves the cloud copy alone. There is no in-app way to delete
   the cloud copy; do it in the Firebase console if ever needed.
 - Sign-in opens Google's small window; if the browser blocks it the button turns into "Continue with Google"
-  (second tap works). Going to Google's page and back is only a last resort: it is unreliable on Safari because the
-  app (github.io) and the sign-in address (firebaseapp.com) are different sites.
+  (second tap works).
+- **iPhone / iPad home-screen app: the small window can never work** (found 2026-11-29 when Jeremy's son sat on
+  "Connecting…" for ever). Firebase opens the window there with a made-up link click and gets no handle to it, and
+  Safari keeps the two sites' storage apart, so the answer never arrives and nothing times out. So `sync.js` `signIn()`
+  sends a home-screen Apple device (and any browser that blocks the window twice) to **Google's own page and straight
+  back**: `cloud.js` `goToGoogle()` → Google returns to the app's address with `#id_token=…` → `landed` reads it at
+  start-up, checks it answers a question this device asked in the last 15 minutes (the nonce in localStorage
+  `setlist-sync-nonce`; without that check a crafted link could sign someone in as another person), wipes it from the
+  address bar, and `finishLanding()` hands it to Firebase. Firebase's own `signInWithRedirect` is not used for this: it
+  is unreliable on Safari because the app (github.io) and the sign-in address (firebaseapp.com) are different sites.
+- That route needs the app's address listed in **Google Cloud console → APIs & Services → Credentials → "Web client
+  (auto created by Google Service)" → Authorized redirect URIs** (project `setlist-log-sync`), and the same addresses in
+  `signInReturn` in `js/firebase-config.js`: `https://cafe100elm.github.io/setlist/` and `http://localhost:8817/`.
+  Check without signing in: open Google's sign-in address with that `redirect_uri` in curl; "redirect_uri_mismatch"
+  means it is not listed. If the app ever moves to a new address, add it in both places first.
+- A "Connecting…" button always has "Not getting anywhere? Start again" under it (`resetSignIn()`); keep that.
 - Rules: edit `firebase/firestore.rules`, then `cd firebase && npx -y firebase-tools@latest deploy --only firestore:rules`
   (`firebase login:list` must show Jeremy's personal account). Allowed sign-in addresses (Firebase console →
   Authentication → Settings): `cafe100elm.github.io`, `localhost`, `127.0.0.1`.

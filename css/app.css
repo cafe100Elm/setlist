@@ -582,3 +582,6 @@ details.next summary { font-size: 12px; font-weight: 800; letter-spacing: .1em; 
 .ex-row.sel .ex-row-main { background: var(--accent-soft); border-radius: 12px; border-top-color: transparent; padding-left: 8px; padding-right: 8px; }
 .pick-foot { flex: none; padding: 10px 0 calc(12px + var(--safe-b)); border-top: 1px solid var(--line); }
 .picker .sheet-scroll { padding-bottom: 12px; }
+
+/* Under a Connecting… button: a way out if sign-in isn't getting anywhere */
+.sync-reset { align-self: center; font-size: 14px; padding: 6px 8px; }

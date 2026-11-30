@@ -49,6 +49,7 @@ export async function signIn(mayLeave) {
   try { await fa.signInWithPopup(auth, provider); } catch (e) {
     const code = (e && e.code) || '';
     if (/operation-not-supported|web-storage-unsupported/.test(code) || (mayLeave && /popup-blocked/.test(code))) {
+      if (canGoToGoogle()) { goToGoogle(); return; }
       try { localStorage.setItem(PENDING, String(Date.now())); } catch (e2) { /* private window */ }
       await fa.signInWithRedirect(auth, provider);
       return;
@@ -65,6 +66,52 @@ export function returning() {
   } catch (e) { return false; }
 }
 export const signOut = () => fa.signOut(auth);
+
+// ── Signing in on Google's own page, then coming straight back ──
+// For where the small sign-in window cannot work. In an iPhone or iPad home-screen app the window opens
+// somewhere that can never report back, so the app would wait on "Connecting…" for ever; some browsers
+// simply block the window. Here the whole app goes to Google and Google sends the person back to the
+// app's own address with a signed note (an "ID token") after the # in the address.
+const NONCE = 'setlist-sync-nonce';
+const here = () => { const u = new URL('./', location.href); return u.origin + u.pathname; };
+export const canGoToGoogle = () => !!cfg.googleClientId && (cfg.signInReturn || []).includes(here());
+export const googleUrl = (nonce) => 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+  client_id: cfg.googleClientId, redirect_uri: here(), response_type: 'id_token', scope: 'openid email profile', nonce, prompt: 'select_account',
+});
+// Throws if this browser won't let the app remember anything (private browsing), because then the
+// answer could not be checked on the way back.
+export function goToGoogle() {
+  const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  localStorage.setItem(NONCE, JSON.stringify({ n: nonce, t: Date.now() }));
+  location.assign(googleUrl(nonce));
+}
+// Google's answer is read out of the address the moment the app opens, and removed from the address bar.
+// It only counts if it answers a question THIS device asked in the last 15 minutes (the "nonce"):
+// otherwise a link carrying someone else's sign-in could sign this device in as them.
+const landed = (() => {
+  try {
+    const h = location.hash.slice(1);
+    if (!/(^|&)(id_token|error)=/.test(h)) return null;
+    const p = new URLSearchParams(h);
+    history.replaceState(null, '', location.pathname + location.search);
+    const asked = JSON.parse(localStorage.getItem(NONCE) || 'null');
+    localStorage.removeItem(NONCE);
+    const token = p.get('id_token');
+    if (!token) return { error: p.get('error') || 'failed' };
+    const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (!asked || !asked.n || Date.now() - asked.t > 15 * 60000 || claims.nonce !== asked.n) return { error: 'not-ours' };
+    return { token };
+  } catch (e) { return { error: 'failed' }; }
+})();
+export const landing = () => landed; // { token } or { error } right after coming back from Google, else null
+let landedUsed = false;
+// Finishes the sign-in with the note Google sent back. True if it did.
+export async function finishLanding() {
+  if (!landed || !landed.token || landedUsed) return false;
+  landedUsed = true;
+  await fa.signInWithCredential(auth, fa.GoogleAuthProvider.credential(landed.token));
+  return true;
+}
 
 // Watches one list for anything the server received after `since` (0 = everything).
 // onDocs(docs, fromServer): docs = [{ id, u, del, d, s }]; fromServer is false while

@@ -24,6 +24,7 @@
 import { state, DEFAULTS, onLocalChange, putRaw, dropRaw, afterSync, saveSync, saveSettings, getEx } from './store.js';
 import { norm } from './lib.js';
 import * as cloud from './cloud.js';
+import { isIOS } from './util.js';
 
 const LISTS = ['custom', 'routines', 'workouts'];
 const ALL = [...LISTS, 'settings'];
@@ -38,6 +39,7 @@ let note = '';
 let user = null; // { uid, email, name } while signed in
 let memberWatch = null;
 let authWatch = null, firstAuth = null;
+let attempt = 0, backDone = false; // sign-in tries (a newer one replaces an older one); the return from Google's page is handled once
 let unsubs = [];
 let ready = {}; // list → the server has answered
 let seen = {}; // list → ids the server has, while checking everything
@@ -342,17 +344,26 @@ function watch() {
   if (!firstAuth) firstAuth = new Promise((res) => { authWatch = cloud.onUser((u) => { onUser(u); res(); }); });
   return firstAuth;
 }
+const idle = () => (state.sync.on || state.sync.wait ? 'signin' : 'off');
 async function connect() {
   if (user || phase === 'starting') return;
   setPhase('starting');
+  const back = cloud.landing(); // just came back from signing in on Google's page?
   try { await cloud.init(); } catch (e) {
+    if (back && back.token) { setPhase(idle(), "Couldn't reach Google to finish signing in. Check your connection and try again."); return; }
     setPhase('offline');
     clearTimeout(retryTimer);
     retryTimer = setTimeout(wake, 60000);
     return;
   }
   await watch();
-  if (!user && phase === 'starting') setPhase(state.sync.on || state.sync.wait ? 'signin' : 'off');
+  if (!user && back && !backDone) {
+    backDone = true;
+    if (back.token) {
+      try { if (await cloud.finishLanding()) return; } catch (e) { console.warn('Sync: finishing sign-in failed', e); setPhase(idle(), "Sign-in didn't finish. Try again."); return; }
+    } else if (back.error !== 'access_denied') { setPhase(idle(), "Sign-in didn't finish. Try again."); return; }
+  }
+  if (!user && phase === 'starting') setPhase(idle());
 }
 function wake() {
   if (!state.sync.on && !state.sync.wait) return;
@@ -362,8 +373,10 @@ function wake() {
 // Opens Google's sign-in window. Must run straight from the tap, or browsers block the window.
 function popup() {
   const again = phase === 'tap'; // second try: allowed to go to Google's page instead of a window
+  const mine = ++attempt;
   setPhase('starting');
-  return cloud.signIn(again).then(() => { if (!user) setPhase('off'); }, (e) => {
+  return cloud.signIn(again).then(() => { if (!user && mine === attempt) setPhase('off'); }, (e) => {
+    if (mine !== attempt) return; // an earlier try that was started over
     const code = (e && e.code) || '';
     if (/popup-blocked/.test(code)) setPhase('tap', 'Your browser held back the sign-in window. Tap the button once more.');
     else if (/popup-closed|cancelled/.test(code)) setPhase('off');
@@ -373,11 +386,26 @@ function popup() {
   });
 }
 
+// An iPhone or iPad home-screen app: Google's sign-in window can't report back there, so go to Google's page.
+const homeScreenApple = () => isIOS() && navigator.standalone === true;
 export function signIn() {
-  if (!cloud.configured()) return Promise.resolve();
+  if (!cloud.configured() || user) return Promise.resolve();
+  if (homeScreenApple() && cloud.canGoToGoogle()) {
+    ++attempt;
+    setPhase('starting');
+    try { cloud.goToGoogle(); } catch (e) { setPhase(idle(), "Sign-in needs to remember one thing on this device and couldn't. If Private Browsing is on, turn it off and try again."); }
+    return Promise.resolve();
+  }
   if (authWatch) return user ? Promise.resolve() : popup(); // already loaded: open the window right away
   setPhase('starting');
   return cloud.init().then(watch).then(() => (user ? null : popup()), () => setPhase('off', "Couldn't reach Google. Check your connection and try again."));
+}
+
+// "Start again" under a Connecting… button that isn't getting anywhere.
+export function resetSignIn() {
+  if (user) return;
+  ++attempt;
+  setPhase(idle());
 }
 
 // Stops syncing on this device. The log stays here, and the cloud copy is left as it is.
@@ -407,5 +435,7 @@ export function initSync() {
   if (!cloud.configured()) return;
   window.addEventListener('online', wake);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); else if (user) flush(); });
-  if (state.sync.on || state.sync.wait || cloud.returning()) connect();
+  // Came back to the page with the Back button after leaving for Google's sign-in page: don't sit on "Connecting…"
+  window.addEventListener('pageshow', (e) => { if (e.persisted && phase === 'starting' && !user) resetSignIn(); });
+  if (state.sync.on || state.sync.wait || cloud.returning() || cloud.landing()) connect();
 }
