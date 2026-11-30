@@ -132,11 +132,16 @@ onInput('draft-name', (el) => { ui.draft.name = el.value; });
 onInput('draft-desc', (el) => { ui.draft.desc = el.value; });
 on('draft-add', () => openPicker({
   title: 'Add to routine',
-  onPick: (id) => {
-    if (ui.draft.exercises.some((e) => e.exId === id)) { toast('Already in this routine'); return; }
-    const ex = getEx(id);
-    ui.draft.exercises.push({ exId: id, name: ex.name, sets: defaultSets(ex) });
+  multi: true,
+  onPick: (ids) => {
+    let dup = 0;
+    for (const id of ids) {
+      if (ui.draft.exercises.some((e) => e.exId === id)) { dup++; continue; }
+      const ex = getEx(id);
+      ui.draft.exercises.push({ exId: id, name: ex.name, sets: defaultSets(ex) });
+    }
     render();
+    if (dup) toast(dup === ids.length ? 'Already in this routine' : `${plural(dup, 'exercise')} already in this routine, left out`);
   },
 }));
 on('draft-sets', (el) => {

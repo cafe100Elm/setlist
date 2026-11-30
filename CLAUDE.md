@@ -29,7 +29,10 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   Firebase) · `js/social.js` (following: requests, feeds, cheers, publishing) · `js/friends.js` (the Friends screen) ·
   `js/firebase-config.js` · `firebase/` (database rules and their tests; not part of the app).
 - All paths are relative, so it works from a sub-folder URL (GitHub Pages) as well as a domain root.
-- A workout = `{id, title, notes, start, end, exercises:[{exId, name, sets:[{w, r, t, d, done, kind}]}]}`.
+- A workout = `{id, title, notes, start, end, exercises:[{exId, name, note, sets:[{w, r, t, d, done, kind, sure}]}]}`.
+  `note` = that exercise's own note for that session (added 2026-11-29; shown next time as "Last note", in exercise
+  history, in share-as-text and the CSV's `exercise_notes`; **never published to followers**, like `notes`).
+  `sure` = the person confirmed an unusual number, so the check below stops asking.
   `w` lb, `r` reps, `t` seconds (cardio shows minutes but stores seconds), `d` miles, `end: null` = in progress.
 - Exercise "type" decides the set columns: `wr` weight+reps, `r` reps, `t` seconds, `c` miles+minutes, `wd` weight+distance,
   `tm` minutes only (added for "Matt", Jeremy's name for his mat routine: he only wants time spent).
@@ -106,6 +109,11 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
 - **Invite link** = the app address + `?f=CODE` (a 6-character code, `codes/{CODE}` → whose it is). Opening it
   remembers the code (localStorage `setlist-follow`), opens Friends, and after sign-in offers "Ask to follow NAME".
   An iPhone home-screen app has separate storage from Safari, so the Friends screen also has a box to type the code.
+- **Settings → Share sends the invite link too** once the person is signed in and has a code (`inviteReady()` in
+  friends.js); signed out, it is the plain app address. Jeremy first shared the plain link and nobody followed him
+  (2026-11-29), so there is now no "wrong link". Keep the two share paths on `shareInvite()` / `copyInvite()`.
+- The app cannot say who installed it (nothing is collected). Who has signed in: `cd firebase && npx -y
+  firebase-tools@latest auth:export <scratch file> --format=json --project setlist-log-sync`, then delete the file.
 - **Nothing is visible without a yes.** A follow is a request (`users/{them}/followers/{me}`, `st: 'req'`); only the
   owner can set `st: 'ok'`. Accepting also writes `members/{follower}` (lets them in).
 - **What a follower can read is a separate published copy**, never the log itself: `users/{uid}/feed/{workoutId}` =
@@ -140,6 +148,20 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   When changing the rules again, deploy them **before** pushing app code that needs them.
 - Not built: comments, notifications when the app is closed (a web app on a free plan can't push), blocking a
   person from asking again, deleting your cloud data from inside the app.
+
+## Workout screen details (added 2026-11-29, from Jeremy using it on his Galaxy A35)
+- **Number check** (`workout.js` `oddNumbers()`): a finished set is flagged when weight or reps are more than double
+  the person's most in earlier workouts on that exercise (triple while the exercise has under 3 sessions; cardio time
+  and distance need 4x, because they swing a lot), when a weight is a fifth or less of their recent lightest (a
+  dropped zero), or, with no history, when it is 3x the sets beside it or over a plain limit. Flagged numbers are
+  outlined red, a heads-up shows on ✓, and Finish asks "Check these numbers" (Go back and fix / They're right, save
+  it). It warns; it never blocks or changes. Saying "they're right" marks the sets `sure` so it doesn't ask again.
+  Tuned against Jeremy's 220 imported workouts: 14 of 4,245 sets flagged, including real slips (2,422 reps, 124 reps).
+- **Add exercise picks several** (`openPicker({ multi: true })`, used by the workout and the routine editor): tap to
+  tick, numbered in the order chosen, one "Add N exercises" button. Without `multi` the first tap picks and closes.
+- The strip under an exercise name (Last / Best / little bars) is a button that opens the exercise's history; the bars
+  are labelled "Top weight, last N". Jeremy could not tell what the unlabelled bars meant.
+- A finished workout's Share / Repeat / Save routine / Reopen must stay on one row (`.acts`); check at 360px wide.
 
 ## Gotchas
 - **Adding a JS/CSS/icon file? Add it to the `SHELL` list in `sw.js`** or it won't work offline (files not in the

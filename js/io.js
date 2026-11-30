@@ -134,7 +134,7 @@ export async function importHevy(text) {
   const kg = col('weight_lbs') < 0 && col('weight_kg') >= 0;
   const idist = col('distance_miles') >= 0 ? col('distance_miles') : col('distance_km');
   const km = col('distance_miles') < 0 && col('distance_km') >= 0;
-  const c = { title: col('title'), start: col('start_time'), end: col('end_time'), desc: col('description'), ex: col('exercise_title'), type: col('set_type'), reps: col('reps'), dur: col('duration_seconds') };
+  const c = { title: col('title'), start: col('start_time'), end: col('end_time'), desc: col('description'), ex: col('exercise_title'), note: col('exercise_notes'), type: col('set_type'), reps: col('reps'), dur: col('duration_seconds') };
 
   const res = new Resolver();
   const map = new Map();
@@ -150,6 +150,8 @@ export async function importHevy(text) {
     }
     let we = w.exercises[w.exercises.length - 1];
     if (!we || we.name !== r[c.ex]) { we = { name: r[c.ex], sets: [] }; w.exercises.push(we); }
+    const exNote = c.note >= 0 ? String(r[c.note] || '').trim().slice(0, 500) : '';
+    if (exNote && !we.note) we.note = exNote;
     let wt = iw >= 0 ? val(r[iw]) : null, dist = idist >= 0 ? val(r[idist]) : null;
     if (wt && kg) wt = round(wt * KG, 1);
     if (dist && km) dist = round(dist * KM, 2);
@@ -266,7 +268,7 @@ export function makeCSV() {
       let i = 0;
       for (const s of we.sets) {
         if (!s.done) continue;
-        lines.push([w.title, hevyDate(w.start), hevyDate(w.end || w.start), w.notes || '', exOf(we).name, '', '', i++, KINDS[s.kind] || 'normal', s.w ?? '', s.r ?? '', s.d ?? '', s.t ?? '', ''].map(csvCell).join(','));
+        lines.push([w.title, hevyDate(w.start), hevyDate(w.end || w.start), w.notes || '', exOf(we).name, '', we.note || '', i++, KINDS[s.kind] || 'normal', s.w ?? '', s.r ?? '', s.d ?? '', s.t ?? '', ''].map(csvCell).join(','));
       }
     }
   }

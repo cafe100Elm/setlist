@@ -1,11 +1,11 @@
 // The Workout tab: logging sets live, and reviewing a finished workout.
 import { state, saveWorkout, deleteWorkout, activeWorkout, getWorkout, exOf } from './store.js';
-import { ui, on, onChange, registerView, render, go, toast, confirmBox, promptBox, openPad, openSheet, closeSheet, startRest, primeAudio, badge, icons, tickHooks } from './core.js';
+import { ui, on, onChange, onSubmit, registerView, render, go, toast, confirmBox, promptBox, openPad, openSheet, closeSheet, startRest, primeAudio, badge, icons, tickHooks } from './core.js';
 import { TYPES, FIELDS } from './lib.js';
 import { prevSession, exSummary, wVol, wSets } from './stats.js';
 import { spark } from './charts.js';
 import { esc, num, clock, mins, fmtDate, fmtTime, fmtSet, fmtSets, plural } from './util.js';
-import { startWorkout, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank } from './workout.js';
+import { startWorkout, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank, oddNumbers } from './workout.js';
 import { openPicker } from './exercises.js';
 import { shareText, shareImage, workoutText } from './share.js';
 import { coach, etaText } from './coach.js';
@@ -24,16 +24,17 @@ tickHooks.push(() => {
 const KIND_LABEL = { w: 'W', d: 'D', f: 'F' };
 const KIND_NAME = { w: 'Warm-up set', d: 'Drop set', f: 'Set to failure' };
 
-function cell(ei, si, f, s, g, live) {
+function cell(ei, si, f, s, g, live, odd) {
   const def = FIELDS[f], sc = def.scale || 1;
   const v = s[def.key], gv = g[def.key];
   if (!live) return `<span class="cell ro">${v != null ? num(v / sc, 2) : '–'}</span>`;
   const txt = v != null ? num(v / sc, 2) : gv != null ? num(gv / sc, 2) : def.unit;
   const cls = v != null ? '' : gv != null ? ' ghost' : ' ph';
-  return `<button class="cell${cls}" data-a="cell" data-ei="${ei}" data-si="${si}" data-f="${f}" aria-label="${def.label}, set ${si + 1}${v == null && gv != null ? ', suggested ' + txt : ''}">${txt}</button>`;
+  const flag = odd && odd.has(`${ei}:${si}:${def.key}`); // looks like a typing slip
+  return `<button class="cell${cls}${flag ? ' odd' : ''}" data-a="cell" data-ei="${ei}" data-si="${si}" data-f="${f}" aria-label="${def.label}, set ${si + 1}${v == null && gv != null ? ', suggested ' + txt : ''}${flag ? ', check this number' : ''}">${txt}</button>`;
 }
 
-function exCard(w, we, ei, live) {
+function exCard(w, we, ei, live, odd) {
   const ex = exOf(we);
   const fields = (TYPES[ex.type] || TYPES.wr).fields;
   const prev = prevSession(we.exId, w);
@@ -45,7 +46,10 @@ function exCard(w, we, ei, live) {
     if (sum.best) bits.push(`<span><b>Best</b> ${num(sum.best.w)}${sum.best.r ? '×' + sum.best.r : ''} (${fmtDate(sum.best.at)})</span>`);
     else if (sum.longest) bits.push(`<span><b>Best</b> ${clock(sum.longest.t)} (${fmtDate(sum.longest.at)})</span>`);
     bits.push(`<span>${plural(sum.count, 'session')}</span>`);
-    hist = `<div class="ex-hist">${bits.join('')}${sum.trend.filter(Boolean).length > 1 ? spark(sum.trend) : ''}</div>`;
+    if (prev.we.note) bits.push(`<span class="last-note"><b>Last note</b> ${esc(prev.we.note.length > 90 ? prev.we.note.slice(0, 90) + '…' : prev.we.note)}</span>`);
+    // The little bars: the heaviest weight in each of the last sessions, newest on the right
+    const bars = sum.trend.filter(Boolean).length > 1;
+    hist = `<button class="ex-hist" data-a="ex-detail" data-id="${esc(we.exId)}" aria-label="History for ${esc(ex.name)}">${bits.join('')}${bars ? `<span class="trend"><small>Top weight, last ${sum.trend.length}</small>${spark(sum.trend)}</span>` : ''}<span class="more">Full history ›</span></button>`;
   }
   // Coach: what to aim for today, with one tap to put it into the sets
   let aim = '';
@@ -62,7 +66,7 @@ function exCard(w, we, ei, live) {
     return `<div class="srow${s.done ? ' done' : ''}" style="--n:${fields.length}">
       ${live ? `<button class="snum${kind ? ' k' : ''}" data-a="set-kind" data-ei="${ei}" data-si="${si}" aria-label="Set ${si + 1}${kind ? ', ' + KIND_NAME[s.kind] : ''}. Tap to change set type">${kind || si + 1}</button>` : `<span class="snum${kind ? ' k' : ''}">${kind || si + 1}</span>`}
       <span class="sprev">${p ? esc(fmtSet(p)) : '–'}${si === 0 && prev && prev.sets.length !== we.sets.length ? `<small>${plural(prev.sets.length, 'set')} last time</small>` : ''}</span>
-      ${fields.map((f) => cell(ei, si, f, s, g[si] || {}, live)).join('')}
+      ${fields.map((f) => cell(ei, si, f, s, g[si] || {}, live, odd)).join('')}
       ${live ? `<button class="chk" data-a="set-done" data-ei="${ei}" data-si="${si}" aria-pressed="${!!s.done}" aria-label="Set ${si + 1} complete">${icons.check}</button>` : `<span class="chk ro${s.done ? ' on' : ''}">${s.done ? icons.check : ''}</span>`}
     </div>`;
   }).join('');
@@ -72,12 +76,14 @@ function exCard(w, we, ei, live) {
       ${live ? `<button class="icon-btn sm" data-a="ex-menu" data-ei="${ei}" aria-label="Options for ${esc(ex.name)}">${icons.dots}</button>` : ''}
     </div>
     <div class="ex-sub">${badge(ex.cat)}<span>${esc([ex.muscle, ex.equip].filter(Boolean).join(' · '))}</span></div>
+    ${we.note ? `<button class="ex-note" data-a="ex-note" data-ei="${ei}" aria-label="Note for ${esc(ex.name)}. Tap to change"><b>Note</b><span>${esc(we.note)}</span></button>` : ''}
     ${hist}${aim}
     <div class="sets">
       <div class="srow shead" style="--n:${fields.length}"><span>SET</span><span>PREVIOUS</span>${fields.map((f) => `<span>${FIELDS[f].head}</span>`).join('')}<span>${live ? '✓' : ''}</span></div>
       ${rows}
     </div>
-    ${live ? `<div class="row set-btns"><button class="btn sm grow" data-a="set-add" data-ei="${ei}">+ Add set</button>${we.sets.length > 1 ? `<button class="btn sm" data-a="set-del" data-ei="${ei}">− Set</button>` : ''}</div>` : ''}
+    ${live ? `<div class="row set-btns"><button class="btn sm grow" data-a="set-add" data-ei="${ei}">+ Add set</button>${we.sets.length > 1 ? `<button class="btn sm" data-a="set-del" data-ei="${ei}">− Set</button>` : ''}<button class="btn sm" data-a="ex-note" data-ei="${ei}">${we.note ? 'Edit note' : '+ Note'}</button></div>`
+    : we.note ? '' : `<button class="link ex-note-add" data-a="ex-note" data-ei="${ei}">+ Add a note for this exercise</button>`}
   </section>`;
 }
 
@@ -100,7 +106,7 @@ registerView('log', () => {
     ${live ? eta(w) : ''}
     ${live
     ? `<div class="row"><button class="btn primary grow" data-a="w-finish">Finish workout</button><button class="btn danger-text" data-a="w-discard">Discard</button></div>`
-    : `<div class="row wrap"><button class="btn" data-a="w-share">${icons.share}Share</button><button class="btn" data-a="w-repeat">Repeat</button><button class="btn" data-a="w-routine">Save as routine</button><button class="btn" data-a="w-reopen">Reopen</button></div>`}
+    : `<div class="row acts"><button class="btn" data-a="w-share">${icons.share}Share</button><button class="btn" data-a="w-repeat">Repeat</button><button class="btn" data-a="w-routine">Save routine</button><button class="btn" data-a="w-reopen">Reopen</button></div>`}
   </section>`;
   if (live) {
     h += `<div class="restrow"><span class="lbl">REST</span>${[60, 90, 120, 180].map((s) => `<button class="pill" data-a="rest" data-sec="${s}">${clock(s)}</button>`).join('')}</div>`;
@@ -108,12 +114,13 @@ registerView('log', () => {
   } else {
     h += `<p class="hint">This workout is saved in History. Reopen it to add or change sets.</p>`;
   }
-  h += w.exercises.map((we, ei) => exCard(w, we, ei, live)).join('');
+  const odd = live ? new Set(oddNumbers(w).map((o) => `${o.ei}:${o.si}:${o.k}`)) : null;
+  h += w.exercises.map((we, ei) => exCard(w, we, ei, live, odd)).join('');
   if (live) {
     h += `<button class="btn big add-ex" data-a="ex-add">${icons.plus}Add exercise</button>`;
     if (!w.exercises.length) h += `<p class="hint center">No exercises yet. Add your first one: machines, free weights, bodyweight, cardio or yoga.</p>`;
   }
-  h += `<label class="fld notes"><span>Notes</span><textarea rows="2" data-c="w-notes" placeholder="How did it go?">${esc(w.notes || '')}</textarea></label>`;
+  h += `<label class="fld notes"><span>Workout notes</span><textarea rows="2" data-c="w-notes" placeholder="How did the whole workout go?">${esc(w.notes || '')}</textarea></label>`;
   if (live && w.exercises.length) h += `<button class="link block" data-a="w-routine">Save these exercises as a routine</button>`;
   if (!live) h += `<button class="btn danger-text center-btn" data-a="w-delete">Delete this workout</button>`;
   return h;
@@ -143,7 +150,7 @@ on('cell', (el) => {
   if (f === 'm' && since >= 1) extra.push({ label: `Time since I started: ${since} min`, v: since });
   openPad({
     title: `${ex.name} · Set ${si + 1}`, field: f, extra, value: start == null ? null : start / sc,
-    onDone: (v) => { s[def.key] = v == null ? null : Math.round(v * sc * 100) / 100; saveWorkout(w); render(); },
+    onDone: (v) => { s[def.key] = v == null ? null : Math.round(v * sc * 100) / 100; delete s.sure; saveWorkout(w); render(); },
   });
 });
 
@@ -159,6 +166,9 @@ on('set-done', (el) => {
   primeAudio();
   startRest(ex.cat === 'y' ? state.settings.restYoga : state.settings.rest);
   render();
+  // a number far out of line with the usual is outlined, with a heads-up
+  const o = oddNumbers(w).find((x) => x.ei === +el.dataset.ei && x.si === +el.dataset.si);
+  if (o) toast(`${o.text}? ${o.why[0].toUpperCase() + o.why.slice(1)}. Tap the number to fix it.`, 5000);
 });
 
 on('set-kind', (el) => {
@@ -185,14 +195,56 @@ on('set-add', (el) => { const { w, we } = ctx(el); we.sets.push(blank()); saveWo
 on('set-del', (el) => { const { w, we } = ctx(el); if (we.sets.length > 1) { we.sets.pop(); saveWorkout(w); render(); } });
 
 on('ex-add', () => openPicker({
-  onPick: (id) => {
+  multi: true,
+  onPick: (ids) => {
     const w = current();
-    addExercise(w, id);
+    const first = w.exercises.length;
+    for (const id of ids) addExercise(w, id);
     render();
-    const card = document.getElementById('ex-' + (w.exercises.length - 1));
-    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const card = document.getElementById('ex-' + first);
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: ids.length > 1 ? 'start' : 'center' });
+    if (ids.length > 1) toast(`${ids.length} exercises added`);
   },
 }));
+
+// A note for one exercise in this workout (the box at the bottom is for the whole workout)
+on('ex-note', (el) => {
+  const { we, ex } = ctx(el);
+  openSheet({
+    cls: 'dialog',
+    html: `<h3>Note · ${esc(ex.name)}</h3>
+      <form data-s="ex-note" data-ei="${+el.dataset.ei}"><label class="fld"><span>For this exercise, in this workout</span><textarea name="v" rows="3" maxlength="500" placeholder="Seat setting, how it felt, what to change next time">${esc(we.note || '')}</textarea></label>
+      <p class="muted small">It shows next time you do ${esc(ex.name)}. Clear the box and save to remove it.</p>
+      <div class="row end"><button type="button" class="btn" data-a="sheet-close">Cancel</button><button class="btn primary">Save note</button></div></form>`,
+  });
+  setTimeout(() => { const t = document.querySelector('#sheets textarea[name=v]'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 50);
+});
+onSubmit('ex-note', (form) => {
+  const w = current();
+  const we = w && w.exercises[+form.dataset.ei];
+  if (!we) return;
+  const v = form.v.value.trim().slice(0, 500);
+  if (v) we.note = v; else delete we.note;
+  saveWorkout(w);
+  closeSheet();
+  render();
+  toast(v ? 'Note saved' : 'Note removed');
+});
+
+// "Check these numbers" before a workout is saved. Resolves true to save anyway.
+function checkNumbers(odd) {
+  return new Promise((res) => {
+    const s = openSheet({
+      cls: 'dialog',
+      html: `<h3>Check ${odd.length === 1 ? 'this number' : 'these numbers'}</h3>
+        <p>${odd.length === 1 ? 'It looks' : 'They look'} out of line with what you usually do. A slip of the finger?</p>
+        <ul class="odd-list">${odd.map((o) => `<li><b>${esc(o.name)} · set ${o.si + 1}</b><span><em>${esc(o.text)}</em>, but ${esc(o.why)}</span></li>`).join('')}</ul>
+        <div class="stack"><button class="btn primary big" data-a="dlg-no">Go back and fix</button><button class="btn big" data-a="dlg-yes">${odd.length === 1 ? "It's right, save it" : "They're right, save it"}</button></div>`,
+      onClose: (r) => res(r === true),
+    });
+    s.dlg = true;
+  });
+}
 
 on('ex-menu', (el) => {
   const { w, we, ex } = ctx(el);
@@ -234,6 +286,15 @@ on('w-finish', async () => {
   }
   const open = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
   if (open && !(await confirmBox({ title: 'Finish workout?', body: `${plural(open, 'set')} not marked complete will be left out.`, ok: 'Finish', cancel: 'Keep going' }))) return;
+  const odd = oddNumbers(w);
+  if (odd.length) {
+    if (!(await checkNumbers(odd))) {
+      const card = document.getElementById('ex-' + odd[0].ei);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    for (const o of odd) w.exercises[o.ei].sets[o.si].sure = true; // don't ask about these again
+  }
   for (const e of w.exercises) e.sets = e.sets.filter((s) => s.done);
   w.exercises = w.exercises.filter((e) => e.sets.length);
   w.end = Date.now();

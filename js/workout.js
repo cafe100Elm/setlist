@@ -3,7 +3,7 @@ import { state, uid, saveWorkout, activeWorkout, getEx, saveRoutine } from './st
 import { ui, go, toast, primeAudio } from './core.js';
 import { TYPES, FIELDS } from './lib.js';
 import { prevSession, sessions } from './stats.js';
-import { fmtDate } from './util.js';
+import { fmtDate, num, clock } from './util.js';
 
 const KEYS = ['w', 'r', 't', 'd'];
 export const blank = () => ({ w: null, r: null, t: null, d: null, done: false });
@@ -103,4 +103,55 @@ export function routineFromTemplate(tpl) {
   const r = { id: uid(), name: tpl.name, desc: tpl.desc || '', created: Date.now(), exercises: tpl.exercises.map((e) => ({ exId: e.exId, name: getEx(e.exId).name, sets: e.sets.map((s) => ({ ...s })) })) };
   saveRoutine(r);
   return r;
+}
+
+// Numbers that look like a slip of the finger (1000 for 100, 200 reps for 20).
+// Each finished set is compared with the person's own history on that exercise
+// and with the other sets beside it. With nothing to compare, only a plain
+// upper limit applies. Sets the person already confirmed (s.sure) are skipped.
+//   → [{ ei, si, k, name, text, why }]
+const median = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor((b.length - 1) / 2)] : 0; };
+export function oddNumbers(w) {
+  const out = [];
+  w.exercises.forEach((we, ei) => {
+    const ex = getEx(we.exId) || we;
+    const keys = typeKeys(ex);
+    const hold = ex.type === 't'; // seconds; the other timed kinds are shown in minutes
+    // x = how many times the previous most counts as out of line; gap = and by at least this much.
+    // Cardio time and distance swing a lot from day to day (a 5-minute warm-up, a 30-minute
+    // session), so they need a much bigger jump than weight or reps before anything is said.
+    const CHECKS = {
+      w: { fmt: (v) => `${num(v)} lb`, cap: 700, x: 2, gap: 40 },
+      r: { fmt: (v) => `${num(v, 0)} reps`, cap: 100, x: 2, gap: 15 },
+      t: { fmt: (v) => (hold ? clock(v) : `${num(v / 60, 0)} min`), cap: hold ? 1800 : 4 * 3600, x: hold ? 3 : 4, gap: hold ? 60 : 1800 },
+      d: { fmt: (v) => `${num(v, 2)} mi`, cap: 60, x: 4, gap: 5 },
+    };
+    // only what came before this workout, so reopening an old one isn't judged by later progress
+    const past = sessions(we.exId).filter((s) => s.w.id !== w.id && s.at < w.start);
+    we.sets.forEach((s, si) => {
+      if (!s.done || s.sure) return;
+      for (const k of keys) {
+        const c = CHECKS[k], v = s[k];
+        if (!c || !v) continue;
+        let most = 0;
+        for (const p of past) for (const x of p.sets) if (x[k] > most) most = x[k];
+        const beside = median(we.sets.filter((x, i) => i !== si && x.done && x[k]).map((x) => x[k]));
+        let why = '';
+        // with only a session or two to go on, "your most" isn't settled yet, so allow more room
+        const x = past.length < 3 ? c.x * 1.5 : c.x;
+        if (most && v > most * x && v - most >= c.gap) why = `your most before is ${c.fmt(most)}`;
+        // no history to judge by: compare with the sets beside it instead
+        else if (!most && beside && v >= beside * (c.x + 1) && v - beside >= c.gap) why = `your other sets here are around ${c.fmt(beside)}`;
+        else if (!most && v > c.cap) why = 'that is a very large number';
+        else if (k === 'w' && s.kind !== 'w' && past.length) {
+          // a dropped zero: far below anything used lately (warm-ups aside)
+          let low = Infinity;
+          for (const p of past.slice(0, 3)) for (const x of p.sets) if (x.w && x.kind !== 'w' && x.w < low) low = x.w;
+          if (low < Infinity && v * 5 <= low && low - v >= 30) why = `your lightest lately is ${c.fmt(low)}`;
+        }
+        if (why) out.push({ ei, si, k, name: ex.name, text: c.fmt(v), why });
+      }
+    });
+  });
+  return out;
 }

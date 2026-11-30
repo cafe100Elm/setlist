@@ -23,7 +23,8 @@ const STEPS = [
   },
   {
     title: 'Log a set with one tap',
-    body: ['Grey numbers are what you did last time. Did the same again? Just tap ✓.', 'Did something different? Tap the number and a big number pad opens. No keyboard needed.'],
+    body: ['Grey numbers are what you did last time. Did the same again? Just tap ✓.', 'Did something different? Tap the number and a big number pad opens. No keyboard needed.',
+      'Add exercise lets you tick several and add them in one go. + Note keeps a note on one exercise. A number that looks like a slip (1000 for 100) is outlined in red, and you are asked about it before the workout is saved.'],
     art: () => `<div class="card ex"><div class="ex-head"><span class="ex-name">Leg Press</span></div><div class="ex-sub">${badge('m')}<span>Quads · Machine</span></div>
       <div class="sets">${head(['LB', 'REPS'])}${row(1, '100×12', [['100'], ['12']], true)}${row(2, '120×12', [['120', 1], ['12', 1]], false)}</div></div>`,
   },
@@ -79,7 +80,7 @@ const STEPS = [
     title: 'Keep it safe, sync it, share it',
     body: ['Your log lives on this phone. About once a month, tap the gear → Save a backup file and put it in iCloud or Drive. The app reminds you.',
       'Use more than one device? Gear → Sync across devices → Sign in with Google on each one, and a workout logged on your phone shows up on your tablet within a minute. It is optional.',
-      'To give a friend the app, tap the gear → Share the link. They install it the same way and get their own empty log.'],
+      'To give a friend the app, tap the gear → Share the link. They install it the same way and get their own empty log. If you are signed in, the same link also invites them to follow you.'],
     art: () => `<div class="t-sync"><span class="t-dev"><b>Phone</b><small>Legs · 7:10 AM</small></span><i class="farrow">⇄</i><span class="t-dev"><b>Tablet</b><small>Legs · 7:10 AM</small></span></div>
       <div class="stack"><span class="btn primary big">Save a backup file</span><span class="btn big">${icons.share}Share the link</span></div>`,
   },

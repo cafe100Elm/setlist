@@ -21,6 +21,7 @@ export function workoutText(w) {
   for (const we of w.exercises) {
     const sets = doneSets(we);
     if (sets.length) lines.push(`${exOf(we).name}: ${fmtSets(sets)}`);
+    if (sets.length && we.note) lines.push(`  Note: ${we.note}`);
   }
   if (w.notes) lines.push('', w.notes);
   lines.push('', 'Logged with Setlist');

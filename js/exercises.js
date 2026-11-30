@@ -25,18 +25,22 @@ export const catPills = (active, action) => `<div class="pills">
   ${CAT_ORDER.map((c) => `<button class="pill${active === c ? ' on' : ''}" data-a="${action}" data-cat="${c}" aria-pressed="${active === c}">${catIcon(c)}${CATS[c].short}</button>`).join('')}
 </div>`;
 
-export const exRow = ({ e, n }, action, extra = '') => `
-  <div class="ex-row">
-    <button class="ex-row-main" data-a="${action}" data-id="${esc(e.id)}">
+// pick: only in a choose-several list. 0 = not chosen, 1+ = the order it was chosen in
+export const exRow = ({ e, n }, action, extra = '', pick = null) => `
+  <div class="ex-row${pick ? ' sel' : ''}">
+    <button class="ex-row-main" data-a="${action}" data-id="${esc(e.id)}"${pick == null ? '' : ` aria-pressed="${!!pick}"`}>
+      ${pick == null ? '' : `<span class="pick-mark">${pick || ''}</span>`}
       <span class="ex-row-t"><b>${esc(e.name)}</b><small>${esc([e.muscle, e.equip].filter(Boolean).join(' · '))}${n ? ` · ${plural(n, 'session')}` : ''}</small></span>
       ${badge(e.cat)}
     </button>${extra}
   </div>`;
 
 // ── Picker ──
+// multi: tap as many as you like, then one button adds them all; onPick gets a list of ids.
+// Without it, the first tap picks and closes; onPick gets one id.
 let P = null;
-export function openPicker({ title = 'Add exercise', onPick }) {
-  P = { q: '', cat: 'all', onPick };
+export function openPicker({ title = 'Add exercise', onPick, multi = false }) {
+  P = { q: '', cat: 'all', onPick, multi, sel: [] };
   P.sheet = openSheet({
     cls: 'tall picker',
     html: `
@@ -46,7 +50,8 @@ export function openPicker({ title = 'Add exercise', onPick }) {
         <div id="pick-cats"></div>
         <div class="count" id="pick-count" aria-live="polite"></div>
       </div>
-      <div class="sheet-scroll" id="pick-list"></div>`,
+      <div class="sheet-scroll" id="pick-list"></div>
+      ${multi ? '<div class="pick-foot"><button class="btn primary big" data-a="pick-add" id="pick-add" disabled></button></div>' : ''}`,
     onClose: () => { P = null; },
   });
   fillPicker();
@@ -58,17 +63,39 @@ function fillPicker() {
   document.getElementById('pick-count').textContent = `${plural(list.length, 'exercise')}${P.q ? ` matching “${P.q}”` : ''}`;
   const hit = P.q && findExByName(P.q);
   const exact = hit && !getEx(hit).archived;
-  let h = list.map((x) => exRow(x, 'pick')).join('');
+  let h = list.map((x) => exRow(x, 'pick', '', P.multi ? P.sel.indexOf(x.e.id) + 1 : null)).join('');
   if (P.q.trim() && !exact) h += `<button class="ex-create" data-a="pick-create">${icons.plus}<span>Create “${esc(P.q.trim())}” as a custom exercise</span></button>`;
   if (!list.length && !P.q.trim()) h = '<p class="empty">Nothing in this category yet.</p>';
   document.getElementById('pick-list').innerHTML = h;
+  const add = document.getElementById('pick-add');
+  if (add) { add.disabled = !P.sel.length; add.textContent = P.sel.length ? `Add ${plural(P.sel.length, 'exercise')}` : 'Tap one or more exercises'; }
 }
 onInput('pick-q', (el) => { P.q = el.value; fillPicker(); });
 on('pick-cat', (el) => { P.cat = el.dataset.cat; fillPicker(); });
-on('pick', (el) => { const cb = P.onPick; closeSheet(P.sheet); cb(el.dataset.id); });
+on('pick', (el) => {
+  const id = el.dataset.id;
+  if (!P.multi) { const cb = P.onPick; closeSheet(P.sheet); cb(id); return; }
+  const i = P.sel.indexOf(id);
+  if (i < 0) P.sel.push(id); else P.sel.splice(i, 1);
+  // put the keyboard away so the Add button at the bottom is in view
+  const a = document.activeElement;
+  if (a && a.tagName === 'INPUT') a.blur();
+  fillPicker();
+});
+on('pick-add', () => { if (!P.sel.length) return; const cb = P.onPick, ids = P.sel.slice(); closeSheet(P.sheet); cb(ids); });
 on('pick-create', () => {
-  const cb = P.onPick, sheet = P.sheet, name = P.q.trim();
-  openCustomForm({ name, onSave: (ex) => { closeSheet(sheet); cb(ex.id); } });
+  const cb = P.onPick, sheet = P.sheet, name = P.q.trim(), multi = P.multi;
+  openCustomForm({
+    name,
+    onSave: (ex) => {
+      if (!multi) { closeSheet(sheet); cb(ex.id); return; }
+      // stay in the list with the new exercise already chosen
+      P.sel.push(ex.id); P.q = '';
+      const q = sheet.body.querySelector('[data-i="pick-q"]');
+      if (q) q.value = '';
+      fillPicker();
+    },
+  });
 });
 
 // ── Custom exercise form ──
@@ -149,7 +176,7 @@ export function openExercise(id) {
         ${next ? `<div class="coach"><div class="coach-t"><span><b>Next time, aim for</b> ${esc(next.text)}</span><small>${esc(next.note)}</small></div></div>` : ''}
         ${chart}
         <div class="sub-h">History</div>
-        ${ss.length ? `<ul class="hist-mini">${ss.map((s) => `<li><div><b>${esc(s.w.title)}</b><span>${fmtDate(s.at, { year: true })}</span></div><p>${esc(fmtSets(s.sets))}</p></li>`).join('')}</ul>` : '<p class="empty">Not logged yet. It will show up here after your first set.</p>'}
+        ${ss.length ? `<ul class="hist-mini">${ss.map((s) => `<li><div><b>${esc(s.w.title)}</b><span>${fmtDate(s.at, { year: true })}</span></div><p>${esc(fmtSets(s.sets))}</p>${s.we.note ? `<p class="hist-note">${esc(s.we.note)}</p>` : ''}</li>`).join('')}</ul>` : '<p class="empty">Not logged yet. It will show up here after your first set.</p>'}
         <div class="stack">
           ${act ? `<button class="btn primary big" data-a="ex-add-live" data-id="${esc(id)}">Add to workout in progress</button>` : ''}
           ${ex.builtin ? '' : `<div class="row"><button class="btn grow" data-a="custom-edit" data-id="${esc(id)}">Edit</button><button class="btn grow danger-text" data-a="custom-del" data-id="${esc(id)}">Remove from library</button></div>`}

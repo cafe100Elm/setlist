@@ -202,15 +202,23 @@ on('fr-name', async () => {
   if (v) act('name', () => setName(v), 'Name saved');
 });
 
+// Your invite: the app's address with your code on the end. Someone who opens it
+// gets the app like anyone else, plus an offer to ask to follow you.
+// Settings → Share uses these too, so there is no "wrong link" to send.
 const inviteLink = () => appUrl() + '?f=' + socialInfo().code;
-on('fr-copy', () => copyText(inviteLink(), 'Invite link copied'));
-on('fr-share', async () => {
+export const inviteReady = () => { const s = socialInfo(); return !!(s.member && s.code); };
+export const copyInvite = () => copyText(inviteLink(), 'Invite link copied');
+export async function shareInvite({ app = false } = {}) {
   const s = socialInfo();
-  const text = `Follow my workouts on Setlist. Open the link, sign in with Google and tap "Ask to follow". If it asks for a code, mine is ${s.code}.`;
+  const how = `open Friends (the people button at the top), sign in with Google and tap "Ask to follow". If it asks for a code, mine is ${s.code}.`;
+  const text = app ? `Setlist is a free workout log. Open the link, then add it to your home screen to install it. To follow my workouts, ${how}`
+    : `Follow my workouts on Setlist. Open the link, then ${how}`;
   if (navigator.share) {
-    try { await navigator.share({ title: 'Setlist', text, url: inviteLink() }); } catch (e) { if (e.name !== 'AbortError') copyText(inviteLink(), 'Invite link copied'); }
+    try { await navigator.share({ title: 'Setlist', text, url: inviteLink() }); } catch (e) { if (e.name !== 'AbortError') copyInvite(); }
   } else copyText(`${text} ${inviteLink()}`, 'Invite copied');
-});
+}
+on('fr-copy', copyInvite);
+on('fr-share', () => shareInvite());
 
 // ── One friend's workout ──
 let detail = null;

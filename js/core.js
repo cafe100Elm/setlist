@@ -103,12 +103,12 @@ on('resume', () => { const a = activeWorkout(); if (a) { ui.openId = a.id; go('l
 
 // ── Toast ──
 let toastTimer;
-export function toast(msg) {
+export function toast(msg, ms = 2400) {
   const t = $('#toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
 // ── Sheets (pop-ups that slide up from the bottom) ──

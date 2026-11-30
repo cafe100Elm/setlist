@@ -6,6 +6,7 @@ import { paceNote } from './coach.js';
 import { openTour } from './tour.js';
 import { saveFile, shareApp, copyText, appUrl } from './share.js';
 import { syncInfo, signIn, signOutSync, syncNow } from './sync.js';
+import { inviteReady, shareInvite, copyInvite } from './friends.js';
 import { esc, num, fmtDate, plural, isIOS, isAndroid, isStandalone, clock } from './util.js';
 
 let installEvent = null;
@@ -81,8 +82,9 @@ function body() {
 
       <section><h4>Share Setlist with a friend</h4>
         <p class="muted">Send them the link. They install it the same way and get their own empty log: nothing of yours goes with it.</p>
+        ${inviteReady() ? `<p class="muted">Because you're signed in, this link also <b>invites them to follow you</b>. They can skip that, and nobody sees your workouts until you accept them in Friends.</p>` : ''}
         <div class="row"><button class="btn primary grow" data-a="share-app">${icons.share}Share the link</button><button class="btn" data-a="copy-link">Copy link</button></div>
-        ${syncInfo().available ? `<p class="muted">Want to see each other's workouts? Open <b>Friends</b> (the people button at the top) to send an invite to follow you.</p><button class="btn big" data-a="friends">${icons.people}Friends</button>` : ''}
+        ${syncInfo().available ? `<p class="muted">${inviteReady() ? 'Requests to follow you show up in <b>Friends</b> (the people button at the top), marked with a dot.' : "Want to see each other's workouts? Open <b>Friends</b> (the people button at the top) to send an invite to follow you."}</p><button class="btn big" data-a="friends">${icons.people}Friends</button>` : ''}
       </section>
 
       ${syncSection()}
@@ -144,8 +146,9 @@ on('sync-out', async () => {
   render();
   toast('Signed out');
 });
-on('share-app', () => shareApp());
-on('copy-link', () => copyText(appUrl(), 'Link copied'));
+// Signed in with an invite code: the link carries the follow invite too
+on('share-app', () => (inviteReady() ? shareInvite({ app: true }) : shareApp()));
+on('copy-link', () => (inviteReady() ? copyInvite() : copyText(appUrl(), 'Link copied')));
 
 onChange('set', (el) => { setSetting(el.dataset.k, +el.value); render(); });
 onChange('set-str', (el) => { setSetting(el.dataset.k, el.value); render(); });
