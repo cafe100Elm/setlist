@@ -115,6 +115,10 @@ export function donut(parts, centerTop, centerBottom) {
 
 // A row of tiny bars (recent top weights), last one highlighted
 export function spark(values) {
-  const max = Math.max(...values, 1);
-  return `<span class="spark" aria-hidden="true">${values.map((v, i) => `<i style="height:${Math.max(12, Math.round((v / max) * 100))}%"${i === values.length - 1 ? ' class="hi"' : ''}></i>`).join('')}</span>`;
+  // Heights run from the lowest to the highest value shown (not from zero), so a
+  // climb from 100 to 120 looks like a climb instead of eight near-equal bars.
+  const real = values.filter(Boolean);
+  const max = Math.max(...real, 1), min = Math.min(...real, max);
+  const h = (v) => (!v ? 12 : max === min ? 70 : Math.round(40 + ((v - min) / (max - min)) * 60));
+  return `<span class="spark" aria-hidden="true">${values.map((v, i) => `<i style="height:${h(v)}%"${i === values.length - 1 ? ' class="hi"' : ''}></i>`).join('')}</span>`;
 }

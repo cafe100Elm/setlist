@@ -226,7 +226,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 /* the little bars, with words saying what they are; the whole strip opens the exercise's history */
 .ex-hist .trend { display: inline-flex; align-items: flex-end; gap: 6px; }
 .ex-hist .trend small { font-size: 11px; line-height: 1.1; }
-.ex-hist .more { margin-left: auto; color: var(--accent); font-weight: 700; white-space: nowrap; }
+.ex-hist .trend .span { color: var(--ink); font-weight: 700; font-size: 12px; white-space: nowrap; }
 .ex-hist .last-note { flex-basis: 100%; }
 .spark { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; }
 .spark i { width: 4px; border-radius: 1.5px; background: var(--line); }
@@ -571,7 +571,8 @@ details.next summary { font-size: 12px; font-weight: 800; letter-spacing: .1em; 
 .ex-note { display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: left; padding: 8px 10px; border-radius: 11px; border: 1px dashed var(--line); font-size: 14px; line-height: 1.35; }
 .ex-note b { font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); flex: none; }
 .ex-note span { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.ex-note-add { align-self: flex-start; padding-left: 4px; }
+.ex-acts { display: flex; align-items: center; flex: none; margin: -4px -4px -4px 0; }
+.ex-acts .icon-btn.on { color: var(--accent); }
 .hist-note { font-style: italic; overflow-wrap: anywhere; }
 
 /* ── Choosing several exercises at once ── */

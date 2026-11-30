@@ -160,7 +160,10 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
 - **Add exercise picks several** (`openPicker({ multi: true })`, used by the workout and the routine editor): tap to
   tick, numbered in the order chosen, one "Add N exercises" button. Without `multi` the first tap picks and closes.
 - The strip under an exercise name (Last / Best / little bars) is a button that opens the exercise's history; the bars
-  are labelled "Top weight, last N". Jeremy could not tell what the unlabelled bars meant.
+  read "Top weight, last N workouts ▮▮▮ 100 → 120 lb" (first and latest of those weights). Jeremy could not tell what
+  the unlabelled bars meant, and did not want a "Full history" link there (the exercise name already goes to history).
+- The per-exercise note is added from a **page icon in the exercise's header row** (page-with-plus = none yet, orange
+  page = has one), in live and finished workouts. Jeremy did not want a text link that costs a row of height.
 - A finished workout's Share / Repeat / Save routine / Reopen must stay on one row (`.acts`); check at 360px wide.
 
 ## Gotchas

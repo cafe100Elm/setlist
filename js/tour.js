@@ -24,7 +24,7 @@ const STEPS = [
   {
     title: 'Log a set with one tap',
     body: ['Grey numbers are what you did last time. Did the same again? Just tap ✓.', 'Did something different? Tap the number and a big number pad opens. No keyboard needed.',
-      'Add exercise lets you tick several and add them in one go. + Note keeps a note on one exercise. A number that looks like a slip (1000 for 100) is outlined in red, and you are asked about it before the workout is saved.'],
+      'Add exercise lets you tick several and add them in one go. The page icon beside each exercise name keeps a note on that exercise. A number that looks like a slip (1000 for 100) is outlined in red, and you are asked about it before the workout is saved.'],
     art: () => `<div class="card ex"><div class="ex-head"><span class="ex-name">Leg Press</span></div><div class="ex-sub">${badge('m')}<span>Quads · Machine</span></div>
       <div class="sets">${head(['LB', 'REPS'])}${row(1, '100×12', [['100'], ['12']], true)}${row(2, '120×12', [['120', 1], ['12', 1]], false)}</div></div>`,
   },

@@ -47,9 +47,15 @@ function exCard(w, we, ei, live, odd) {
     else if (sum.longest) bits.push(`<span><b>Best</b> ${clock(sum.longest.t)} (${fmtDate(sum.longest.at)})</span>`);
     bits.push(`<span>${plural(sum.count, 'session')}</span>`);
     if (prev.we.note) bits.push(`<span class="last-note"><b>Last note</b> ${esc(prev.we.note.length > 90 ? prev.we.note.slice(0, 90) + '…' : prev.we.note)}</span>`);
-    // The little bars: the heaviest weight in each of the last sessions, newest on the right
-    const bars = sum.trend.filter(Boolean).length > 1;
-    hist = `<button class="ex-hist" data-a="ex-detail" data-id="${esc(we.exId)}" aria-label="History for ${esc(ex.name)}">${bits.join('')}${bars ? `<span class="trend"><small>Top weight, last ${sum.trend.length}</small>${spark(sum.trend)}</span>` : ''}<span class="more">Full history ›</span></button>`;
+    // The little bars: the heaviest weight in each of the last workouts, newest on the right.
+    // The numbers after them (first → latest) are what make the picture readable.
+    const lifted = sum.trend.filter(Boolean);
+    let trend = '';
+    if (lifted.length > 1) {
+      const a = lifted[0], b = lifted[lifted.length - 1];
+      trend = `<span class="trend"><small>Top weight, last ${sum.trend.length} workouts</small>${spark(sum.trend)}<small class="span">${a === b ? `${num(b)} lb` : `${num(a)} → ${num(b)} lb`}</small></span>`;
+    }
+    hist = `<button class="ex-hist" data-a="ex-detail" data-id="${esc(we.exId)}" aria-label="History for ${esc(ex.name)}">${bits.join('')}${trend}</button>`;
   }
   // Coach: what to aim for today, with one tap to put it into the sets
   let aim = '';
@@ -73,7 +79,10 @@ function exCard(w, we, ei, live, odd) {
   return `<section class="card ex" id="ex-${ei}">
     <div class="ex-head">
       <button class="ex-name" data-a="ex-detail" data-id="${esc(we.exId)}">${esc(ex.name)}</button>
-      ${live ? `<button class="icon-btn sm" data-a="ex-menu" data-ei="${ei}" aria-label="Options for ${esc(ex.name)}">${icons.dots}</button>` : ''}
+      <span class="ex-acts">
+        <button class="icon-btn sm${we.note ? ' on' : ''}" data-a="ex-note" data-ei="${ei}" aria-label="${we.note ? 'Edit the note' : 'Add a note'} for ${esc(ex.name)}" title="${we.note ? 'Edit note' : 'Add a note'}">${we.note ? icons.note : icons.noteAdd}</button>
+        ${live ? `<button class="icon-btn sm" data-a="ex-menu" data-ei="${ei}" aria-label="Options for ${esc(ex.name)}">${icons.dots}</button>` : ''}
+      </span>
     </div>
     <div class="ex-sub">${badge(ex.cat)}<span>${esc([ex.muscle, ex.equip].filter(Boolean).join(' · '))}</span></div>
     ${we.note ? `<button class="ex-note" data-a="ex-note" data-ei="${ei}" aria-label="Note for ${esc(ex.name)}. Tap to change"><b>Note</b><span>${esc(we.note)}</span></button>` : ''}
@@ -82,8 +91,7 @@ function exCard(w, we, ei, live, odd) {
       <div class="srow shead" style="--n:${fields.length}"><span>SET</span><span>PREVIOUS</span>${fields.map((f) => `<span>${FIELDS[f].head}</span>`).join('')}<span>${live ? '✓' : ''}</span></div>
       ${rows}
     </div>
-    ${live ? `<div class="row set-btns"><button class="btn sm grow" data-a="set-add" data-ei="${ei}">+ Add set</button>${we.sets.length > 1 ? `<button class="btn sm" data-a="set-del" data-ei="${ei}">− Set</button>` : ''}<button class="btn sm" data-a="ex-note" data-ei="${ei}">${we.note ? 'Edit note' : '+ Note'}</button></div>`
-    : we.note ? '' : `<button class="link ex-note-add" data-a="ex-note" data-ei="${ei}">+ Add a note for this exercise</button>`}
+    ${live ? `<div class="row set-btns"><button class="btn sm grow" data-a="set-add" data-ei="${ei}">+ Add set</button>${we.sets.length > 1 ? `<button class="btn sm" data-a="set-del" data-ei="${ei}">− Set</button>` : ''}</div>` : ''}
   </section>`;
 }
 

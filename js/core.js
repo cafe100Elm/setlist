@@ -46,6 +46,8 @@ export const icons = {
   plus: I('<path d="M12 5v14M5 12h14"/>'),
   back: I('<path d="M15 5l-7 7 7 7"/>'),
   search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+  note: I('<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9.5 12.5h6M9.5 16h6"/>'),
+  noteAdd: I('<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M12.5 11.5v6M9.5 14.5h6"/>'),
   people: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>'),
 };
 
