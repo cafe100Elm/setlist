@@ -55,7 +55,7 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   one), `off`. "Next weight up" = the next heavier weight the person has already used on that exercise (matches their
   machine), else +2.5 / 5 / 10 by size. Shown as the "Aim" strip in a live workout (Use fills the sets; nothing is
   changed silently), on the finish sheet ("What to aim for next time") and in exercise details.
-- **Tour** (`tour.js`): eleven steps (step 10 is "Train with friends"), pictures built from the app's own CSS classes with sample numbers. Opens from
+- **Tour** (`tour.js`): twelve steps (step 4 explains the Last / Best strip, its bars and the note icon; step 11 is "Train with friends"), pictures built from the app's own CSS classes with sample numbers. Opens from
   Settings → How to use Setlist, and once from a Home card (`settings.tourSeen`). **When a feature changes how the
   app is used, update the matching tour step in the same change.** Jeremy preferred this over a YouTube video.
 

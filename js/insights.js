@@ -6,7 +6,7 @@ import { totals, series, bestWeek, heat, mix, muscles, topWeighted, progress, ca
 import { barChart, lineChart, heatChart, donut } from './charts.js';
 import { esc, num, abbr, mins, fmtDate, fmtShort, plural } from './util.js';
 
-const RANGES = [['12w', '12W'], ['6m', '6M'], ['1y', '1Y'], ['all', 'All']];
+const RANGES = [['4w', '4W'], ['12w', '12W'], ['6m', '6M'], ['1y', '1Y'], ['all', 'All']];
 
 registerView('insights', () => {
   if (!state.workouts.length) {

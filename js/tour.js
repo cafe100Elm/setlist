@@ -2,7 +2,7 @@
 // with a small picture drawn from the app's own pieces (sample numbers only).
 // Opens from Home (first time) and from Settings → How to use Setlist.
 import { on, openSheet, closeSheet, go, setSetting, render, ui, icons, badge } from './core.js';
-import { barChart } from './charts.js';
+import { barChart, spark } from './charts.js';
 
 const row = (n, prev, cells, done) => `<div class="srow${done ? ' done' : ''}" style="--n:${cells.length}"><span class="snum">${n}</span><span class="sprev">${prev}</span>${cells.map(([v, ghost]) => `<span class="cell${ghost ? ' ghost' : ''}">${v}</span>`).join('')}<span class="chk">${icons.check}</span></div>`;
 const head = (cols) => `<div class="srow shead" style="--n:${cols.length}"><span>SET</span><span>PREVIOUS</span>${cols.map((c) => `<span>${c}</span>`).join('')}<span>✓</span></div>`;
@@ -16,7 +16,7 @@ const STEPS = [
   },
   {
     title: 'Start a workout',
-    body: ['Three ways to begin: an empty workout, one of your routines, or today\'s item from a plan.', 'Inside a workout, tap + Add exercise and search by name, muscle or equipment. Your most-used exercises come first.'],
+    body: ['Three ways to begin: an empty workout, one of your routines, or today\'s item from a plan.', 'Inside a workout, tap + Add exercise and search by name, muscle or equipment. Your most-used exercises come first. Tick as many as you want, then add them all with one button.'],
     go: { tab: 'home', label: 'Go to Home' },
     art: () => `<div class="card start"><h2>Start a workout</h2><div class="row"><span class="t-input">Name it (optional)</span><span class="btn primary">Start →</span></div>
       <div class="tiles"><span class="tile"><b>Upper</b><small>8 exercises · ≈ 31 min</small></span><span class="tile"><b>Legs</b><small>7 exercises · ≈ 27 min</small></span></div></div>`,
@@ -24,9 +24,17 @@ const STEPS = [
   {
     title: 'Log a set with one tap',
     body: ['Grey numbers are what you did last time. Did the same again? Just tap ✓.', 'Did something different? Tap the number and a big number pad opens. No keyboard needed.',
-      'Add exercise lets you tick several and add them in one go. The page icon beside each exercise name keeps a note on that exercise. A number that looks like a slip (1000 for 100) is outlined in red, and you are asked about it before the workout is saved.'],
+      'A number that looks like a slip (1000 for 100) is outlined in red, and you are asked about it before the workout is saved.'],
     art: () => `<div class="card ex"><div class="ex-head"><span class="ex-name">Leg Press</span></div><div class="ex-sub">${badge('m')}<span>Quads · Machine</span></div>
       <div class="sets">${head(['LB', 'REPS'])}${row(1, '100×12', [['100'], ['12']], true)}${row(2, '120×12', [['120', 1], ['12', 1]], false)}</div></div>`,
+  },
+  {
+    title: 'Last time, your best, and a note',
+    body: ['Under each exercise name is a strip with what you did last time and your best set. The little bars are your top weight in each recent workout, newest on the right, with the first and latest weights beside them. Tap the strip or the name for the full history.',
+      'The page icon at the top right keeps a note for that exercise, like a seat setting. Next time it comes back as "Last note". Followers never see notes.'],
+    art: () => `<div class="card ex"><div class="ex-head"><span class="ex-name">Leg Press</span><span class="ex-acts"><span class="icon-btn sm on">${icons.note}</span></span></div>
+      <span class="ex-note"><b>Note</b><span>Seat on 4. Felt strong.</span></span>
+      <span class="ex-hist"><span><b>Last</b> Nov 25: 115×12 · 115×12</span><span><b>Best</b> 120×12 (Nov 27)</span><span class="trend"><small>Top weight, last 8 workouts</small>${spark([100, 105, 105, 110, 110, 115, 115, 120])}<small class="span">100 → 120 lb</small></span></span></div>`,
   },
   {
     title: 'The coach tells you what to aim for',
@@ -64,7 +72,8 @@ const STEPS = [
   },
   {
     title: 'See your progress',
-    body: ['Insights shows volume by week, a consistency calendar, strength progress for every lift, and your personal records.', 'History keeps every workout, set by set. Search it, repeat a workout, or share one as a picture.'],
+    body: ['Insights shows volume by week, a consistency calendar, strength progress for every lift, and your personal records. The buttons at the top switch between the last 4 weeks, 12 weeks, 6 months, a year, or everything.',
+      'History keeps every workout, set by set. Search it, then open one to share it as a picture, repeat it, save it as a routine, or reopen it to fix a number.'],
     go: { tab: 'insights', label: 'Go to Insights' },
     art: () => `<div class="card">${barChart({ data: [8, 11, 6, 13, 9, 15, 12, 17].map((v, i) => ({ label: `W${i + 1}`, v: v * 1000 })), h: 110, hiLast: true })}
       <div class="lrow"><span><b>Leg Press</b><small>New record</small></span><span class="pr-badge">322 <small>est. 1RM</small></span></div></div>`,

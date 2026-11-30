@@ -96,14 +96,15 @@ export function totals() {
   });
 }
 
-// Volume and workout count in buckets: weeks for 12w / 6m, months for 1y / all
+// Volume and workout count in buckets: weeks for 4w / 12w / 6m, months for 1y / all
 export function series(range) {
   return M('series:' + range, () => {
     const now = Date.now();
     const buckets = [];
-    const byWeek = range === '12w' || range === '6m';
+    const WEEKS = { '4w': 4, '12w': 12, '6m': 26 };
+    const byWeek = range in WEEKS;
     if (byWeek) {
-      const n = range === '12w' ? 12 : 26;
+      const n = WEEKS[range];
       const first = addDays(startOfWeek(now), -7 * (n - 1));
       for (let i = 0; i < n; i++) {
         const s = addDays(first, i * 7);
