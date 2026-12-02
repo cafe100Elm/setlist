@@ -2,12 +2,13 @@
 // the exercise list.
 import { state, uid, getEx, saveRoutine, deleteRoutine } from './store.js';
 import { ui, on, onInput, registerView, render, toast, confirmBox, openPad, badge, icons } from './core.js';
-import { STARTERS, AGE_SMART, TYPES, FIELDS } from './lib.js';
+import { STARTERS, AGE_SMART, STRETCH, TYPES, FIELDS } from './lib.js';
 import { esc, clock, plural } from './util.js';
 import { startWorkout, routineFromTemplate } from './workout.js';
 import { openPicker, exercisesPanel } from './exercises.js';
 import { plansPanel } from './plans.js';
 import { timeChip } from './coach.js';
+import { guidedMin } from './guide.js';
 
 const exName = (e) => (getEx(e.exId) || { name: e.name || 'Exercise' }).name;
 
@@ -34,6 +35,21 @@ function tplCard(tpl, rich) {
     <div class="row">
       <button class="btn primary grow" data-a="tpl-go" data-id="${tpl.id}">${saved ? 'Start now →' : 'Add & start →'}</button>
       ${saved ? '<span class="saved">✓ Saved</span>' : `<button class="btn" data-a="tpl-save" data-id="${tpl.id}">Save only</button>`}
+    </div>
+  </div>`;
+}
+
+// A guided stretch routine: opens the count-down player rather than the set table
+function stretchCard(tpl) {
+  const saved = savedAs(tpl);
+  return `<div class="card rt">
+    ${tpl.tag ? `<i class="tag">${esc(tpl.tag)}</i>` : ''}
+    <h3>${esc(tpl.name)}</h3><p class="muted">${esc(tpl.desc)}</p>
+    <div class="chips"><span class="chip time">${guidedMin(tpl.exercises)} min</span><span class="chip">${plural(tpl.exercises.length, 'stretch', 'stretches')}</span><span class="chip">${esc(tpl.gear)}</span></div>
+    <ul class="rx">${tpl.exercises.map((e) => { const ex = getEx(e.exId); return `<li>${badge(ex.cat)}<span>${esc(ex.name)}${ex.sides ? ' <i class="both">both sides</i>' : ''}</span><b>${clock(e.sets[0].t)}</b></li>`; }).join('')}</ul>
+    <div class="row">
+      <button class="btn primary grow" data-a="sx-open" data-id="${tpl.id}">${icons.play}Start guided</button>
+      ${saved ? '<span class="saved">✓ Saved</span>' : `<button class="btn" data-a="tpl-save" data-id="${tpl.id}">Save a copy</button>`}
     </div>
   </div>`;
 }
@@ -80,6 +96,9 @@ function routinesPanel() {
   } else {
     h += `<p class="hint center">No saved routines yet. Build your own, or save one of the templates below.</p>`;
   }
+  h += `<details class="group" id="sx-group"${ui.sxOpen ? ' open' : ''}><summary><span><b>Guided stretching</b><small>${STRETCH.length} sessions the app counts you through, 5 to 15 minutes</small></span></summary>
+    <p class="hint">Tap Start guided, then Start, and put the phone down: it counts each stretch down, says when to switch sides and moves on by itself. Save a copy to change the line-up; a saved routine made of timed holds gets a "Guide me" button when you start it.</p>
+    ${STRETCH.map(stretchCard).join('')}</details>`;
   h += `<details class="group"${state.routines.length ? '' : ' open'}><summary><span><b>Starter templates</b><small>Six general routines to start from</small></span></summary>${STARTERS.map((t) => tplCard(t, false)).join('')}</details>`;
   h += `<details class="group"><summary><span><b>55+ Age-Smart collection</b><small>Joint-friendly strength, cardio, balance and mobility</small></span></summary>
     <div class="card">
@@ -108,9 +127,9 @@ registerView('library', () => `
 
 on('lib', (el) => { ui.lib = el.dataset.v; render(); window.scrollTo(0, 0); });
 
-const allTemplates = () => [...STARTERS, ...AGE_SMART];
+const allTemplates = () => [...STARTERS, ...AGE_SMART, ...STRETCH];
 on('tpl-go', (el) => { const r = routineFromTemplate(allTemplates().find((t) => t.id === el.dataset.id)); startWorkout({ title: r.name, from: r }); });
-on('tpl-save', (el) => { routineFromTemplate(allTemplates().find((t) => t.id === el.dataset.id)); toast('Saved to your routines'); render(); });
+on('tpl-save', (el) => { if (el.dataset.id.startsWith('sx-')) ui.sxOpen = true; routineFromTemplate(allTemplates().find((t) => t.id === el.dataset.id)); toast('Saved to your routines'); render(); });
 
 on('routine-del', async (el) => {
   const r = state.routines.find((x) => x.id === el.dataset.id);

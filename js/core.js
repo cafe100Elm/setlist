@@ -17,6 +17,7 @@ export const ui = {
   draft: null, // routine being created or edited
   friendsDot: null, // set by js/friends.js: () => true when someone is waiting to be accepted
   rest: null, // { end, total }
+  guiding: false, // a guided session is counting down (js/guide.js): keep the screen on
 };
 
 const views = {};
@@ -48,6 +49,13 @@ export const icons = {
   search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
   note: I('<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9.5 12.5h6M9.5 16h6"/>'),
   noteAdd: I('<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M12.5 11.5v6M9.5 14.5h6"/>'),
+  play: I('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),
+  pause: I('<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3"/>'),
+  next: I('<path d="M6 6l8 6-8 6z" fill="currentColor"/><path d="M18 6v12"/>'),
+  prev: I('<path d="M18 6l-8 6 8 6z" fill="currentColor"/><path d="M6 6v12"/>'),
+  voice: I('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11"/>'),
+  voiceOff: I('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
+  sides: I('<path d="M4 8.5h14M14.5 5l3.5 3.5-3.5 3.5M20 15.5H6M9.5 12 6 15.5 9.5 19"/>'),
   people: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>'),
 };
 
@@ -115,10 +123,11 @@ export function toast(msg, ms = 2400) {
 
 // ── Sheets (pop-ups that slide up from the bottom) ──
 const stack = [];
-export function openSheet({ html, cls = '', onClose }) {
+// lock: a tap outside the sheet does not close it (used where closing by accident would lose something)
+export function openSheet({ html, cls = '', onClose, lock = false }) {
   const el = document.createElement('div');
   el.className = 'sheet-wrap';
-  el.innerHTML = `<div class="scrim" data-a="sheet-close"></div><div class="sheet ${cls}" role="dialog" aria-modal="true">${html}</div>`;
+  el.innerHTML = `<div class="scrim"${lock ? '' : ' data-a="sheet-close"'}></div><div class="sheet ${cls}" role="dialog" aria-modal="true">${html}</div>`;
   $('#sheets').appendChild(el);
   const s = { el, body: el.querySelector('.sheet'), onClose, set(h) { this.body.innerHTML = h; } };
   stack.push(s);
@@ -223,20 +232,40 @@ export function primeAudio() {
     if (actx.state === 'suspended') actx.resume();
   } catch (e) { /* sound is optional */ }
 }
-function beep() {
-  if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+// notes: [seconds from now, pitch]; buzz: a vibration pattern for phones that have one
+function tones(notes, buzz, vol = 0.3) {
+  if (buzz && navigator.vibrate) navigator.vibrate(buzz);
   if (!actx || !state.settings.sound) return;
   const t = actx.currentTime;
-  [0, 0.2, 0.4].forEach((o, i) => {
+  for (const [o, hz] of notes) {
     const osc = actx.createOscillator(), g = actx.createGain();
-    osc.frequency.value = i === 2 ? 1175 : 880;
+    osc.frequency.value = hz;
     g.gain.setValueAtTime(0.0001, t + o);
-    g.gain.exponentialRampToValueAtTime(0.3, t + o + 0.01);
+    g.gain.exponentialRampToValueAtTime(vol, t + o + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + o + 0.16);
     osc.connect(g); g.connect(actx.destination);
     osc.start(t + o); osc.stop(t + o + 0.18);
-  });
+  }
 }
+const beep = () => tones([[0, 880], [0.2, 880], [0.4, 1175]], [180, 90, 180]);
+// Sounds for a guided session: go = a hold starts, switch = change sides, tick = last seconds, end = all done
+export function chime(kind) {
+  if (kind === 'go') tones([[0, 1175]], [140]);
+  else if (kind === 'switch') tones([[0, 880], [0.22, 880]], [120, 80, 120]);
+  else if (kind === 'tick') tones([[0, 660]], null, 0.12);
+  else beep();
+}
+// Say a few words aloud (the phone's own voice, nothing is sent anywhere). Off with
+// Sounds, or with the speaker button in a guided session (settings.voice).
+export const canSay = () => typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+export function say(text) {
+  if (!canSay() || !state.settings.sound || state.settings.voice === false) return;
+  try {
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  } catch (e) { /* the voice is optional */ }
+}
+export function hush() { try { if (canSay()) window.speechSynthesis.cancel(); } catch (e) { /* optional */ } }
 export function startRest(sec) {
   if (!sec) return;
   primeAudio();
@@ -278,10 +307,10 @@ export function tick() {
 }
 setInterval(tick, 500);
 
-// Keep the screen on while a workout is in progress
+// Keep the screen on while a workout is in progress, and always during a guided session
 let wake = null;
 export async function syncWake() {
-  const want = !!activeWorkout() && state.settings.awake && document.visibilityState === 'visible';
+  const want = ((!!activeWorkout() && state.settings.awake) || ui.guiding) && document.visibilityState === 'visible';
   try {
     if (want && !wake && navigator.wakeLock) {
       wake = await navigator.wakeLock.request('screen');

@@ -5,7 +5,7 @@ import { TYPES, FIELDS } from './lib.js';
 import { prevSession, exSummary, wVol, wSets } from './stats.js';
 import { spark } from './charts.js';
 import { esc, num, clock, mins, fmtDate, fmtTime, fmtSet, fmtSets, plural } from './util.js';
-import { startWorkout, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank, oddNumbers } from './workout.js';
+import { startWorkout, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank, oddNumbers, holdsLeft } from './workout.js';
 import { openPicker } from './exercises.js';
 import { shareText, shareImage, workoutText } from './share.js';
 import { coach, etaText } from './coach.js';
@@ -91,7 +91,7 @@ function exCard(w, we, ei, live, odd) {
       <div class="srow shead" style="--n:${fields.length}"><span>SET</span><span>PREVIOUS</span>${fields.map((f) => `<span>${FIELDS[f].head}</span>`).join('')}<span>${live ? '✓' : ''}</span></div>
       ${rows}
     </div>
-    ${live ? `<div class="row set-btns"><button class="btn sm grow" data-a="set-add" data-ei="${ei}">+ Add set</button>${we.sets.length > 1 ? `<button class="btn sm" data-a="set-del" data-ei="${ei}">− Set</button>` : ''}</div>` : ''}
+    ${live ? `<div class="row set-btns">${ex.type === 't' && we.sets.some((s) => !s.done) ? `<button class="btn sm timer-btn" data-a="guide-open" data-ei="${ei}" aria-label="Count down ${esc(ex.name)} for me">${icons.play}Timer</button>` : ''}<button class="btn sm grow" data-a="set-add" data-ei="${ei}">+ Add set</button>${we.sets.length > 1 ? `<button class="btn sm" data-a="set-del" data-ei="${ei}">− Set</button>` : ''}</div>` : ''}
   </section>`;
 }
 
@@ -108,12 +108,18 @@ registerView('log', () => {
   meta.push(live ? `<span class="elapsed">Elapsed <b id="elapsed">${clock((Date.now() - w.start) / 1000)}</b></span>` : mins(w.end - w.start));
   meta.push(plural(sets, 'set'));
   if (vol) meta.push(`${num(vol, 0)} lb`);
+  // Mostly timed holds (a stretching or yoga session): offer to count them down
+  let guide = '';
+  if (live) {
+    const holds = holdsLeft(w), open = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
+    if (holds >= 2 && holds * 2 >= open) guide = `<button class="btn big guide-me" data-a="guide-open">${icons.play}Guide me through ${holds === open ? 'it' : `the ${holds} holds`}</button>`;
+  }
   let h = `<section class="whead">
     <input class="wtitle" value="${esc(w.title)}" data-c="w-title" aria-label="Workout name" autocomplete="off" enterkeyhint="done">
     <div class="wmeta">${meta.map((m) => `<span>${m}</span>`).join('')}</div>
     ${live ? eta(w) : ''}
     ${live
-    ? `<div class="row"><button class="btn primary grow" data-a="w-finish">Finish workout</button><button class="btn danger-text" data-a="w-discard">Discard</button></div>`
+    ? `<div class="row"><button class="btn primary grow" data-a="w-finish">Finish workout</button><button class="btn danger-text" data-a="w-discard">Discard</button></div>${guide}`
     : `<div class="row acts"><button class="btn" data-a="w-share">${icons.share}Share</button><button class="btn" data-a="w-repeat">Repeat</button><button class="btn" data-a="w-routine">Save routine</button><button class="btn" data-a="w-reopen">Reopen</button></div>`}
   </section>`;
   if (live) {
@@ -281,8 +287,9 @@ on('ex-remove', async (el) => {
   saveWorkout(w); render();
 });
 
-on('w-finish', async () => {
+export async function finishWorkout() {
   const w = current();
+  if (!w || w.end) return;
   if (!wSets(w)) {
     const ok = await confirmBox({ title: 'Nothing to save yet', body: 'No sets are marked complete, so finishing now discards this workout. Nothing will be saved to History.', ok: 'Discard workout', cancel: 'Keep going', danger: true });
     if (!ok) return;
@@ -321,7 +328,8 @@ on('w-finish', async () => {
       ${next.length ? `<details class="next" open><summary>What to aim for next time</summary>${next.map((x) => `<div class="nx"><b>${esc(x.name)}</b><span>${x.c.up ? '↑ ' : ''}${esc(x.c.text)}</span></div>`).join('')}<p class="next-key">↑ means go up in weight. No arrow: match it again, or add a rep.</p></details>` : ''}
       <div class="stack"><button class="btn primary big" data-a="w-share">${icons.share}Share this workout</button><button class="btn big" data-a="sheet-close">Done</button></div>`,
   });
-});
+}
+on('w-finish', finishWorkout);
 
 on('w-discard', async () => {
   const w = current();

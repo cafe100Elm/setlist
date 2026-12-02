@@ -24,6 +24,7 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
 - `js/store.js` storage · `js/lib.js` exercises, templates, name-guessing · `js/stats.js` every calculation ·
   `js/io.js` import/export · `js/core.js` frame, sheets, number pad, rest timer, theme · `js/workout.js` workout rules ·
   one file per screen: `home`, `log`, `library` (+ `exercises`, `plans`), `insights`, `history`, `settings` · `js/share.js` · `js/charts.js` ·
+  `js/guide.js` (guided sessions: the count-down player) ·
   `js/coach.js` (time estimates + what-to-aim-for) · `js/tour.js` (the built-in walkthrough) ·
   `js/sync.js` (optional sync: what to send, what to accept, merging) · `js/cloud.js` (the only file that talks to
   Firebase) · `js/social.js` (following: requests, feeds, cheers, publishing) · `js/friends.js` (the Friends screen) ·
@@ -55,7 +56,7 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   one), `off`. "Next weight up" = the next heavier weight the person has already used on that exercise (matches their
   machine), else +2.5 / 5 / 10 by size. Shown as the "Aim" strip in a live workout (Use fills the sets; nothing is
   changed silently), on the finish sheet ("What to aim for next time") and in exercise details.
-- **Tour** (`tour.js`): twelve steps (step 4 explains the Last / Best strip, its bars and the note icon; step 11 is "Train with friends"), pictures built from the app's own CSS classes with sample numbers. Opens from
+- **Tour** (`tour.js`): thirteen steps (step 4 explains the Last / Best strip, its bars and the note icon; step 10 is "Guided stretching"; step 12 is "Train with friends"), pictures built from the app's own CSS classes with sample numbers. Opens from
   Settings → How to use Setlist, and once from a Home card (`settings.tourSeen`). **When a feature changes how the
   app is used, update the matching tour step in the same change.** Jeremy preferred this over a YouTube video.
 
@@ -106,8 +107,8 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   edit replaces the earlier one entirely (it does not blend the two).
 - `js/sync.js`, `js/cloud.js` and `js/firebase-config.js` **must be in `sw.js` `SHELL`**: `app.js` imports them at
   start-up, so if they aren't saved for offline the whole app fails to open without a signal.
-- Published 2026-11-25 (commit 6516c02). Still to confirm on Jeremy's real devices: Google's sign-in window inside
-  the iPad home-screen app, and a real airplane-mode run.
+- Published 2026-11-25 (commit 6516c02). **Sign-in from an iPhone home-screen app confirmed working on a real phone
+  2026-12-01** (Jeremy's son, using the go-to-Google-and-back route). Still to confirm: a real airplane-mode run.
 - Verified 2026-11-25 with two signed-in browser tabs against the real project: new workout, ticked sets, finish,
   edit and delete carried over in seconds; changes made with no connection were sent after reopening; 220 made-up
   workouts imported on both under different ids merged to one set. Test data was then removed from the cloud.
@@ -157,11 +158,36 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
 - Verified 2026-11-25 on the pretend cloud with made-up people: invite link → ask → accept → the newcomer is let in
   and sync starts; feed, details, cheers both ways, live badge, scoreboard, follow back, summaries only, delete,
   remove a follower, typed code, wrong code, sign out. Notes were confirmed absent from what was published.
-- **Status:** published 2026-11-25 (rules deployed first, then the app pushed). Not yet tried on real phones:
-  Google's sign-in window inside an iPhone/iPad home-screen app is the open question, and following depends on it.
+- **Status:** published 2026-11-25 (rules deployed first, then the app pushed). Sign-in inside an iPhone
+  home-screen app works as of 2026-12-01 (see Sync). Following between two real phones is not yet confirmed.
   When changing the rules again, deploy them **before** pushing app code that needs them.
 - Not built: comments, notifications when the app is closed (a web app on a free plan can't push), blocking a
   person from asking again, deleting your cloud data from inside the app.
+
+## Guided stretching (added 2026-12-01, after Jeremy showed screenshots of the Bend app)
+- **What it is:** a hands-free count-down for timed holds (`js/guide.js`). 5 seconds "Get ready", then the hold; a beep
+  and the phone's own voice name each stretch, "Switch sides" comes halfway for two-sided holds, three quiet ticks end
+  each hold, and it moves on by itself. Each hold it finishes is ticked in the workout (`done`, with the seconds
+  actually held), so the session saves, syncs and shows on the calendar like any workout. Nothing new is stored.
+- **Ways in:** `STRETCH` in `js/lib.js` = eight ready-made sessions (Library → Routines → "Guided stretching"; two on
+  Home's "Stretch" card). Their list opens first with − / + per stretch, and **the workout is only created when Start
+  is tapped** (so peeking leaves no stray workout). In any live workout a timed-hold exercise (type `t`) has a
+  "▶ Timer" button, and a workout that is at least half holds gets "Guide me". Weights, reps and cardio are never run
+  by the timer.
+- **Two-sided holds:** `SIDED` in `js/lib.js` gives the exercise `sides: true`. The set's time covers both sides.
+  Custom exercises can't be marked two-sided yet.
+- **Ours, not Bend's:** stretch names are the common ones, but the line-ups, wording and look are our own, and there
+  are no pictures (Bend's drawings are theirs). Don't copy their routines or artwork. Simple original figures were
+  offered as a later step.
+- Leaving the app mid-hold pauses it (nothing is ticked that wasn't done). The screen is kept on during a session even
+  if "Keep the screen on" is off. The player's sheet is `lock: true`, so a tap outside it can't end a session.
+- Voice = the device's speech (`say()` in core.js), free and offline; the speaker button in the player switches it
+  (`settings.voice`), and Settings → Sounds turns beeps and voice off together. iPhone: no vibration, and sound only
+  while the screen is on (the app keeps it on).
+- The running timer is full-screen on phone and tablet with a ring sized from the screen (`--ring`), so it can be read
+  from the mat on the iPad. The list and the "Session complete" card stay as normal sheets on a tablet.
+- Routine time estimates elsewhere add 30 s of changeover per hold; guided sessions use `guidedMin()` (5 s) instead.
+- Not built: pictures of the stretches, a category grid, multi-day stretch series, marking a custom exercise two-sided.
 
 ## Workout screen details (added 2026-11-29, from Jeremy using it on his Galaxy A35)
 - **Number check** (`workout.js` `oddNumbers()`): a finished set is flagged when weight or reps are more than double
@@ -193,11 +219,22 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
 - Imported exercises match built-ins by exact name or a listed alias (`aka` in `js/lib.js`); anything else
   becomes a custom exercise. Similar-but-different machines are deliberately *not* merged
   (e.g. "Lat Pulldown (Machine)" stays separate from "Lat Pulldown").
+- **Adding a built-in exercise later** (first done 2026-12-01: two preacher curls, Incline Dumbbell Curl, JM Press,
+  Weighted Decline Crunch): add a row to `L` in `js/lib.js` with the names other apps use as `aka`. Someone may
+  already have their own exercise by that name with history (Jeremy has "Preacher Curl (Barbell)" and "(Dumbbell)"
+  from his import). `store.js` `reindex()` handles it: their own one wins, the matching built-in is hidden from the
+  lists (`shadowed`), and nothing in their log is changed. If they remove their own, the built-in shows again.
+  Run the duplicate-name check before publishing (every built-in name and alias must be unique after `norm`).
 - The rest timer sits at the bottom on purpose: at the top it pushed the page down right after tapping ✓.
 - iPhone: no vibration, and the timer can't beep while the phone is locked (web-app limits). Data is erased
   if the home-screen icon is deleted, hence the backup reminder on Home.
 - The preview pane now runs the service worker, so after an edit the **first reload still shows the old files**;
   reload twice. Offline behaviour is still best checked in real Chrome.
+- **Jeremy uses Setlist on his iPad as well as his phone** (told 2026-12-01): check every screen change at phone size
+  (about 384 wide) **and** iPad size, portrait 768x1024 and landscape 1024x768, before showing it to him.
+- **Seeing an edit in the preview:** the offline helper serves its saved copy first, so use the app's own update
+  path: open the page, wait about 8 seconds (it downloads the new files in the background), then open it again.
+  It re-checks at most once a minute. Unregistering the worker and clearing caches by hand was unreliable.
 - The local preview uses port 8817 (8791 collided with another project's cached page in the pane).
 - Theme follows the house standard: one header button cycles Light → Dark → System (sun / moon / screen icon = the
   current setting); System follows the phone live. `data-theme="dark"` on `<html>`, key `setlist-theme` = light | dark |

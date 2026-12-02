@@ -108,7 +108,7 @@ function body() {
         <p class="muted small">Routines show whether they fit, and a workout in progress shows whether you're on track. ${paceNote()}</p>
         <label class="fld inline"><span>Coach</span><select data-c="set-str" data-k="coach">${[['steady', 'Steady'], ['fast', 'Faster'], ['off', 'Off']].map(([v, l]) => `<option value="${v}"${(s.coach || 'steady') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <p class="muted small">The coach suggests what to aim for on each set. Steady raises the weight after you hit your reps two sessions running; Faster after one.</p>
-        ${tog('sound', 'Sound when rest ends', 'Three short beeps (and a buzz on Android)')}
+        ${tog('sound', 'Sounds', 'Beeps when rest ends; beeps and a voice in guided sessions (plus a buzz on Android)')}
         ${tog('awake', 'Keep the screen on', 'While a workout is in progress')}
       </section>
 

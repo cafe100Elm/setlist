@@ -8,6 +8,7 @@ import './library.js';
 import './insights.js';
 import './history.js';
 import './tour.js';
+import './guide.js';
 import { showImportResult, refreshSettings } from './settings.js';
 import { initSync, onSyncStatus, onSyncData } from './sync.js';
 import { initFriends, refreshFriends } from './friends.js';

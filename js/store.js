@@ -85,9 +85,15 @@ export function sortAll() {
 // ── Exercise lookup ──
 let exMap = new Map();
 let nameMap = new Map();
+// Built-in exercises this person already has their own version of (same name, or a
+// name the built-in also goes by). Theirs holds their history, so theirs is the one
+// shown; nothing in the log is changed. Happens when a built-in is added to the app
+// after someone made (or imported) that exercise themselves.
+let shadowed = new Set();
 export function reindex() {
   exMap = new Map();
   nameMap = new Map();
+  shadowed = new Set();
   for (const e of BUILTIN) {
     exMap.set(e.id, e);
     nameMap.set(norm(e.name), e.id);
@@ -95,12 +101,14 @@ export function reindex() {
   }
   for (const e of state.custom) {
     exMap.set(e.id, e);
-    if (!nameMap.has(norm(e.name))) nameMap.set(norm(e.name), e.id);
+    const k = norm(e.name), taken = nameMap.get(k);
+    if (taken === undefined) nameMap.set(k, e.id);
+    else if (!e.archived && (exMap.get(taken) || {}).builtin) { shadowed.add(taken); nameMap.set(k, e.id); }
   }
 }
 export const getEx = (id) => exMap.get(id);
 export const findExByName = (name) => nameMap.get(norm(name));
-export const allExercises = () => [...BUILTIN, ...state.custom.filter((c) => !c.archived)];
+export const allExercises = () => [...BUILTIN.filter((e) => !shadowed.has(e.id)), ...state.custom.filter((c) => !c.archived)];
 
 // The library entry for an exercise inside a workout, with a sensible stand-in
 // if the library entry has since been removed.

@@ -71,6 +71,15 @@ const STEPS = [
       <div class="pad-chips"><span class="t-chip">Time since I started: 32 min</span></div>`,
   },
   {
+    title: 'Guided stretching',
+    body: ['Library has eight stretch sessions, from 5 to 15 minutes. Tap Start guided, change any time with − and +, then tap Start and put the phone or tablet down.', 'It counts each stretch down, beeps and says the next one, tells you when to switch sides, and moves on by itself. Every stretch it finishes is ticked, so the session saves like any workout.', 'In a workout of your own, timed holds such as a plank get a Timer button, and a routine made mostly of holds gets Guide me.'],
+    go: { tab: 'library', lib: 'routines', label: 'Go to Routines' },
+    art: () => `<div class="g-main" style="gap:6px"><div class="g-phase">Hold</div>
+      <div class="g-ring" style="--ring:150px"><svg viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="54"/><circle class="g-arc" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="120" transform="rotate(-90 60 60)"/></svg><b>0:19</b></div>
+      <h2 class="g-title" style="font-size:20px">Standing Side Bend</h2><div class="g-side">First side · switch at 0:15</div></div>
+      <div class="g-next"><small>Next</small><b>Standing Forward Fold</b><span>0:30</span></div>`,
+  },
+  {
     title: 'See your progress',
     body: ['Insights shows volume by week, a consistency calendar, strength progress for every lift, and your personal records. The buttons at the top switch between the last 4 weeks, 12 weeks, 6 months, a year, or everything.',
       'History keeps every workout, set by set. Search it, then open one to share it as a picture, repeat it, save it as a routine, or reopen it to fix a number.'],

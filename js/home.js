@@ -1,13 +1,14 @@
 // Home tab: totals, starting a workout, records and recent workouts.
 import { state, activeWorkout, getEx, exOf } from './store.js';
 import { ui, on, onSubmit, registerView, render, go, badge, icons, setSetting } from './core.js';
-import { STARTERS } from './lib.js';
+import { STARTERS, STRETCH } from './lib.js';
 import { totals, series, prs, cardio, wVol, wSets, estimate } from './stats.js';
 import { barChart } from './charts.js';
 import { esc, num, abbr, clock, fmtDate, plural, isStandalone, isIOS, isAndroid } from './util.js';
 import { startWorkout, routineFromTemplate } from './workout.js';
 import { planToday } from './plans.js';
 import { approxMin } from './coach.js';
+import { guidedMin } from './guide.js';
 import { friendsCard } from './friends.js';
 
 export const workoutRow = (w) => {
@@ -59,6 +60,12 @@ registerView('home', () => {
     }
   }
   h += `</section>`;
+
+  // Guided stretching: two quick ways in, the rest are in Library
+  if (!act) {
+    h += `<section class="card"><div class="card-h"><h2>Stretch</h2><button class="more" data-a="sx-all">All ${STRETCH.length} →</button></div>
+      <div class="tiles">${STRETCH.slice(0, 2).map((t) => `<button class="tile" data-a="sx-open" data-id="${t.id}"><b>${esc(t.name)}</b><small>${guidedMin(t.exercises)} min, guided · ${plural(t.exercises.length, 'stretch', 'stretches')}</small></button>`).join('')}</div></section>`;
+  }
 
   if (empty) {
     h += `<section class="card welcome">

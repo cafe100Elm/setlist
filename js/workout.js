@@ -1,5 +1,5 @@
 // The rules for building and changing a workout (no screen code here).
-import { state, uid, saveWorkout, activeWorkout, getEx, saveRoutine } from './store.js';
+import { state, uid, saveWorkout, activeWorkout, getEx, exOf, saveRoutine } from './store.js';
 import { ui, go, toast, primeAudio } from './core.js';
 import { TYPES, FIELDS } from './lib.js';
 import { prevSession, sessions } from './stats.js';
@@ -8,6 +8,14 @@ import { fmtDate, num, clock } from './util.js';
 const KEYS = ['w', 'r', 't', 'd'];
 export const blank = () => ({ w: null, r: null, t: null, d: null, done: false });
 export const typeKeys = (ex) => (TYPES[ex.type] || TYPES.wr).fields.map((f) => FIELDS[f].key);
+
+// A hold a guided session can count down (js/guide.js): a timed-hold exercise
+export const isHold = (we) => (getEx(we.exId) || exOf(we)).type === 't';
+export function holdsLeft(w) {
+  let n = 0;
+  for (const we of w.exercises) if (isHold(we)) n += we.sets.filter((s) => !s.done).length;
+  return n;
+}
 
 // Sets for an exercise that was just added: mirror last time if there is one
 function freshSets(ex, w) {

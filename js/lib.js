@@ -84,12 +84,17 @@ const L = [
   ['bicep-curl', 'Dumbbell Bicep Curl', 'f', 'Biceps', 'Dumbbell', 'wr', 'Elbows at the sides, curl without swinging', ['Bicep Curl (Dumbbell)']],
   ['hammer-curl', 'Hammer Curl', 'f', 'Biceps', 'Dumbbell', 'wr', 'Palms facing in, curl to the shoulder', ['Hammer Curl (Dumbbell)']],
   ['ez-curl', 'EZ-Bar Curl', 'f', 'Biceps', 'EZ bar', 'wr', 'Elbows still, curl to the chin, lower slowly', ['EZ Bar Biceps Curl']],
+  ['preacher-curl', 'EZ-Bar Preacher Curl', 'f', 'Biceps', 'EZ bar + bench', 'wr', 'Upper arms flat on the pad, lower slowly and stop just short of locked out, curl without lifting the elbows', ['Preacher Curl (Barbell)', 'Preacher Curl']],
+  ['db-preacher-curl', 'Dumbbell Preacher Curl', 'f', 'Biceps', 'Dumbbell + bench', 'wr', 'One arm at a time, upper arm flat on the pad, lower slowly, curl to the shoulder', ['Preacher Curl (Dumbbell)']],
+  ['incline-db-curl', 'Incline Dumbbell Curl', 'f', 'Biceps', 'Dumbbell + bench', 'wr', 'Lie back on the incline, arms hanging straight down, curl without the elbows drifting forward', ['Incline Curl (Dumbbell)', 'Seated Incline Curl (Dumbbell)']],
   ['tricep-extension', 'Overhead Tricep Extension', 'f', 'Triceps', 'Dumbbell', 'wr', 'Elbows pointing up, lower behind the head, extend', ['Triceps Extension (Dumbbell)']],
   ['skull-crusher', 'Skull Crusher', 'f', 'Triceps', 'EZ bar', 'wr', 'Upper arms vertical, lower to the forehead, extend', ['Skullcrusher (Barbell)']],
+  ['jm-press', 'JM Press', 'f', 'Triceps', 'Barbell + bench', 'wr', 'Narrow grip, elbows pointing forward, lower the bar toward the chin, press straight back up', ['JM Press (Barbell)']],
   ['db-lunge', 'Dumbbell Lunge', 'f', 'Quads', 'Dumbbell', 'wr', 'Long step, back knee toward the floor, push through the front heel', ['Lunge (Dumbbell)']],
   ['bulgarian', 'Bulgarian Split Squat', 'f', 'Quads', 'Dumbbell + bench', 'wr', 'Back foot on the bench, drop straight down, front knee over the foot', []],
   ['hip-thrust', 'Hip Thrust', 'f', 'Glutes', 'Barbell + bench', 'wr', 'Shoulders on the bench, drive hips up, chin tucked, squeeze', ['Hip Thrust (Barbell)']],
   ['calf-raise-db', 'Standing Calf Raise (Dumbbell)', 'f', 'Calves', 'Dumbbell', 'wr', 'Rise onto the toes, pause, lower to a full stretch', []],
+  ['weighted-decline-crunch', 'Weighted Decline Crunch', 'f', 'Core', 'Decline bench + weight', 'wr', 'Feet hooked, weight held at the chest, curl the ribs toward the hips, lower slowly', ['Decline Crunch (Weighted)']],
   ['kettlebell-swing', 'Kettlebell Swing', 'f', 'Glutes', 'Kettlebell', 'wr', 'Hike it back, snap the hips, let the bell float to chest height', []],
   ['farmer-carry', "Farmer's Carry", 'f', 'Grip', 'Dumbbell', 't', 'Stand tall, shoulders back, walk with short steady steps', []],
 
@@ -157,14 +162,39 @@ const L = [
   ['hip-flexor-stretch', 'Hip Flexor Stretch', 'y', 'Hips', 'Mat', 't', 'Half-kneel, tuck the tailbone, shift gently forward', []],
   ['hamstring-stretch', 'Hamstring Stretch', 'y', 'Hamstrings', 'Mat', 't', 'One leg long, hinge forward with a flat back', []],
   ['thoracic-rotation', 'Thoracic Rotation', 'y', 'Spine', 'Mat', 't', 'On all fours, hand behind the head, rotate the elbow up', []],
+  ['butterfly', 'Butterfly Stretch', 'y', 'Hips', 'Mat', 't', 'Sit tall, soles together, let the knees fall open', ['Butterfly']],
+  ['figure-four', 'Lying Figure Four', 'y', 'Glutes', 'Mat', 't', 'On your back, ankle over the other knee, draw both legs in', ['Figure Four Stretch']],
+  ['knees-to-chest', 'Knees to Chest', 'y', 'Back', 'Mat', 't', 'On your back, hug both knees in, let the lower back relax', []],
+  ['happy-baby', 'Happy Baby', 'y', 'Hips', 'Mat', 't', 'On your back, hold the outsides of the feet, knees toward the armpits', []],
+  ['sphinx', 'Sphinx', 'y', 'Spine', 'Mat', 't', 'Forearms down, elbows under the shoulders, chest lifts gently', []],
+  ['seated-twist', 'Seated Spinal Twist', 'y', 'Spine', 'Mat', 't', 'Sit tall, one knee crossed over, turn toward it from the ribs', []],
+  ['thread-needle', 'Thread the Needle', 'y', 'Back', 'Mat', 't', 'On all fours, slide one arm under the other, shoulder and ear to the mat', []],
+  ['standing-forward-fold', 'Standing Forward Fold', 'y', 'Hamstrings', 'None', 't', 'Knees soft, hang from the hips, head heavy', []],
+  ['overhead-reach', 'Overhead Reach', 'y', 'Full body', 'None', 't', 'Arms overhead, grow tall, slow breaths', []],
+  ['side-bend', 'Standing Side Bend', 'y', 'Core', 'None', 't', 'One arm overhead, reach up and over, hips stay still', []],
+  ['chest-opener', 'Chest Opener', 'y', 'Chest', 'None', 't', 'Hands clasped behind the back, lift the chest, shoulder blades together', []],
+  ['cross-body-shoulder', 'Cross-Body Shoulder Stretch', 'y', 'Shoulders', 'None', 't', 'Arm across the chest, the other arm draws it in, shoulder down', ['Shoulder Cross']],
+  ['overhead-tricep-stretch', 'Overhead Triceps Stretch', 'y', 'Triceps', 'None', 't', 'Elbow up beside the ear, hand down the back, gentle press with the other hand', []],
+  ['neck-stretch', 'Neck Side Stretch', 'y', 'Neck', 'None', 't', 'Ear toward the shoulder, the other shoulder heavy, no forcing', []],
+  ['chin-tuck', 'Chin Tuck', 'y', 'Neck', 'None', 't', 'Draw the chin straight back, long back of the neck, hold gently', []],
+  ['standing-quad-stretch', 'Standing Quad Stretch', 'y', 'Quads', 'None', 't', 'Hold the ankle, heel toward the glute, knees together, stand tall', []],
+  ['calf-stretch', 'Wall Calf Stretch', 'y', 'Calves', 'Wall', 't', 'Hands on the wall, back leg straight, heel pressed down', []],
+  ['wrist-stretch', 'Wrist and Forearm Stretch', 'y', 'Forearms', 'None', 't', 'Arm straight out, ease the fingers back with the other hand', []],
+  ['seated-figure-four', 'Seated Figure Four', 'y', 'Glutes', 'Chair', 't', 'Ankle over the other knee, sit tall, lean forward from the hips', []],
   ['breathwork', 'Breathwork', 'y', 'Recovery', 'None', 't', 'In through the nose for four, out slowly for six', []],
   ['foam-rolling', 'Foam Rolling', 'y', 'Recovery', 'Roller', 't', 'Slow passes, pause on tight spots, keep breathing', []],
   ['matt', 'Matt', 'y', 'Full body', 'Mat', 'tm', 'A mat routine, logged as one block of minutes', ['Mat', 'Mat routine', 'Mat work']],
   ['yoga-session', 'Yoga Session', 'y', 'Full body', 'Mat', 't', 'A full class or free practice, logged as one block', ['Yoga']],
 ];
 
+// Holds done on one side and then the other. In a guided session the time is
+// for both sides together, and "switch sides" comes halfway through.
+const SIDED = new Set(['warrior-1', 'warrior-2', 'tree-pose', 'pigeon', 'supine-twist', 'hip-flexor-stretch', 'hamstring-stretch',
+  'thoracic-rotation', 'figure-four', 'seated-twist', 'thread-needle', 'side-bend', 'cross-body-shoulder',
+  'overhead-tricep-stretch', 'neck-stretch', 'standing-quad-stretch', 'calf-stretch', 'wrist-stretch', 'seated-figure-four']);
+
 export const BUILTIN = L.map(([id, name, cat, muscle, equip, type, cue, aka]) => ({
-  id, name, cat, muscle, equip, type, cue, aka: aka || [], builtin: true,
+  id, name, cat, muscle, equip, type, cue, aka: aka || [], builtin: true, ...(SIDED.has(id) ? { sides: true } : {}),
 }));
 
 // Routine templates. Each exercise: [library id, number of sets, target for each set]
@@ -207,6 +237,38 @@ export const AGE_SMART = [
   R('as-mobility', '55+ Mobility, Core & Recovery', 'A mat-only session for rest days and evenings.', [
     ['cat-cow', 1, { t: 60 }], ['sun-salutation', 1, { t: 300 }], ['warrior-2', 2, { t: 60 }], ['pigeon', 2, { t: 90 }], ['dead-bug', 2, { r: 10 }], ['childs-pose', 1, { t: 120 }], ['legs-up-wall', 1, { t: 300 }], ['breathwork', 1, { t: 300 }]],
     { tag: 'Recovery', mins: 30, level: 'All levels', when: 'Rest days', gear: 'Mat', why: 'Keeps hips, spine and shoulders moving freely so the strength days feel better.' }),
+];
+
+// Guided stretching: every exercise is a timed hold, so the app can count each
+// one down and move on by itself (js/guide.js). Times are in seconds; for a hold
+// done on both sides the time covers both.
+const S = (id, name, desc, list, extra) => R(id, name, desc, list.map(([exId, t]) => [exId, 1, { t }]), extra);
+export const STRETCH = [
+  S('sx-wake', 'Wake Up', 'Standing and on the mat. Loosens the whole body after sleep.', [
+    ['overhead-reach', 30], ['side-bend', 60], ['standing-forward-fold', 30], ['cat-cow', 60], ['downward-dog', 30], ['childs-pose', 30], ['chest-opener', 30]],
+  { tag: 'Start here', gear: 'Mat' }),
+  S('sx-cool', 'After a Workout', 'A standing cool-down for the muscles you just used. No mat needed.', [
+    ['standing-quad-stretch', 60], ['calf-stretch', 60], ['standing-forward-fold', 30], ['cross-body-shoulder', 60], ['overhead-tricep-stretch', 60], ['chest-opener', 30]],
+  { gear: 'A wall' }),
+  S('sx-desk', 'Desk Break', 'Neck, wrists and hips, sitting or standing by a chair.', [
+    ['neck-stretch', 60], ['chin-tuck', 30], ['wrist-stretch', 60], ['chest-opener', 30], ['seated-figure-four', 60], ['overhead-reach', 30]],
+  { gear: 'A chair' }),
+  S('sx-upper', 'Upper Body', 'Neck, shoulders, chest and upper back.', [
+    ['neck-stretch', 60], ['cross-body-shoulder', 60], ['overhead-tricep-stretch', 60], ['chest-opener', 30], ['thread-needle', 60], ['sphinx', 30], ['childs-pose', 30]],
+  { gear: 'Mat' }),
+  S('sx-lower', 'Lower Body', 'Hamstrings, hips, glutes and calves.', [
+    ['hamstring-stretch', 60], ['hip-flexor-stretch', 60], ['pigeon', 60], ['butterfly', 45], ['figure-four', 60], ['calf-stretch', 60], ['knees-to-chest', 30]],
+  { gear: 'Mat + a wall' }),
+  S('sx-hips', 'Hips & Lower Back', 'For stiff hips and a tight lower back, at an easy pace.', [
+    ['cat-cow', 60], ['hip-flexor-stretch', 90], ['pigeon', 120], ['figure-four', 60], ['sphinx', 45], ['supine-twist', 60], ['knees-to-chest', 45]],
+  { gear: 'Mat' }),
+  S('sx-full', 'Full Body', 'Head to toe in about fifteen minutes.', [
+    ['cat-cow', 60], ['downward-dog', 45], ['hip-flexor-stretch', 60], ['hamstring-stretch', 60], ['pigeon', 90], ['forward-fold', 60], ['butterfly', 60], ['seated-twist', 60],
+    ['thread-needle', 60], ['sphinx', 45], ['childs-pose', 45], ['figure-four', 60], ['supine-twist', 60], ['knees-to-chest', 30], ['happy-baby', 30]],
+  { gear: 'Mat' }),
+  S('sx-night', 'Wind Down', 'Slow holds lying down, for the end of the day.', [
+    ['childs-pose', 60], ['knees-to-chest', 60], ['supine-twist', 90], ['happy-baby', 45], ['figure-four', 90], ['legs-up-wall', 120], ['breathwork', 60]],
+  { gear: 'Mat + a wall' }),
 ];
 
 // Plans: which routine to do on which day. Each plan is a cycle of days that
