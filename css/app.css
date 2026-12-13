@@ -705,3 +705,37 @@ i.bm-l0, span.bm-l0 { background: var(--bm0); }
 .bm-foot { position: sticky; bottom: calc(78px + var(--safe-b)); z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 8px 8px 14px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 8px; }
 .bm-foot-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: 14.5px; }
 .bm-foot .btn svg { width: 15px; height: 15px; }
+
+/* ── Reorder exercises (log.js reorderView): drag by the six-dot handle ── */
+.ro-head { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
+.ro-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ro-top h2 { font-size: 22px; }
+.ro-dots svg { display: inline-block; width: 15px; height: 15px; vertical-align: -3px; color: var(--muted); }
+.ro-list { display: flex; flex-direction: column; gap: 8px; }
+.ro-row { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 6px 6px 6px 2px; min-height: 60px; transition: transform .16s ease; position: relative; }
+.ro-row.from { border-color: var(--accent); }
+.ro-row.lift { transition: none; z-index: 5; box-shadow: 0 12px 30px rgba(0, 0, 0, .22); transform-origin: center; }
+.ro-list.dragging { user-select: none; -webkit-user-select: none; }
+.ro-handle { flex: none; width: 46px; align-self: stretch; display: grid; place-items: center; color: var(--muted); touch-action: none; cursor: grab; border-radius: 12px; }
+.ro-handle svg { width: 24px; height: 24px; }
+.ro-row.lift .ro-handle { cursor: grabbing; color: var(--ink); }
+.ro-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ro-t b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ro-t small { color: var(--muted); font-size: 12.5px; }
+.ro-del { font-size: 16px; }
+.ro-done { margin-top: 4px; }
+
+/* A friend's workout: headline figures, then the body map (friends.js mapOf) */
+.fr-map { gap: 8px; padding: 12px; }
+.fr-map .bm-svg { max-width: 340px; max-height: 44vh; }
+.fr-sub { font-size: 15px; margin: 4px 0 -4px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+
+/* Cardio stopwatch (log.js stopwatch) */
+.cw { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 2px 4px; }
+.cw small { color: var(--muted); font-size: 12.5px; }
+.cw .btn svg { width: 14px; height: 14px; }
+.cw.on { background: var(--raised); border-radius: 14px; padding: 8px 8px 8px 14px; }
+.cw-t { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.cw.on { flex-wrap: nowrap; }
+.cw-l { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
+.cw.running .cw-t { color: var(--accent); }

@@ -192,7 +192,8 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
 ## Body map (added 2026-12-12; Library → Body, also "Body map →" on Insights' Muscle focus)
 - Jeremy asked for four features on 2026-12-12, built and published one at a time with a check-in between:
   1 body map (this), 2 drag to reorder exercises in a workout, 3 friends' workouts shown with the body map + headline
-  stats, 4 Start / Pause / Stop timer for cardio (typing the time stays possible). Only 1 is built so far.
+  stats, 4 Start / Pause / Stop timer for cardio (typing the time stays possible). 1 was published on its own; then
+  Jeremy said "do all of the features without stopping at each feature", so 2–4 went out together (see below).
 - **Jeremy is red-green colour blind.** Worked muscles use one blue scale (light → dark; in dark mode dark → light),
   always with a key ("Sets a week" 0 / 1–2 / 3–5 / 6–9 / 10+) and numbers in the list. Chosen muscles in "Build a
   workout" are orange with a thick outline. Never show meaning with red against green.
@@ -205,6 +206,25 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   the one the person has logged most, else a starter from `STARTER`. Start creates the workout titled after the
   group; Save makes a routine. Sets come from last time, as when adding an exercise normally.
 
+## Reorder, friends' body map, cardio timer (added 2026-12-12)
+- **Reorder:** the "…" on an exercise in a live workout no longer opens a menu. It folds the workout into a list of
+  names (`ui.reorder`, `reorderView()` in log.js) with a six-dot handle to drag (pointer events, so finger, mouse
+  or pen; arrow keys on a focused handle), ✕ to remove, Done to go back. "Details and history" moved nowhere: tapping
+  the exercise name already does that. While a row is being dragged, `render()` waits (`ui.dragging`), so a sync
+  arriving mid-drag can't drop it.
+- **Friends' workouts:** a friend's workout opens with time / sets / lb, then a body map ("Sets in this workout",
+  same blue steps) and "Mostly: …". Published rows now also carry `m` (the exercise's muscle) and `k` (working
+  sets) inside the `d` text, so **no rules change was needed** (the owner can write anything under their own
+  `users/{uid}`). `publish()` republishes older full items once so they gain `m`. Items published before that are
+  matched by name on the viewer's device (`findExByName`, else `guessMuscle`). Summaries-only friends: no map.
+  `detailHtml` is exported only so it can be tried with made-up workouts in the preview.
+- **Cardio timer:** exercises with a minutes column (types `c` and `tm`: bike, walks, Matt) get Start timer /
+  Pause / Resume / Stop. It runs on the set it will fill: `s.run` (when this stretch began) and `s.acc` (seconds
+  before a pause) are saved with the workout, so it keeps counting with the app closed and shows on a synced device.
+  Stop writes the time (nearest 6 s, so 22.5 min, not 22.53) and ticks the set if minutes are its only number;
+  with distance it leaves ✓ to the person. Finish workout stops any timer still going and counts that set done.
+  Typing the minutes (and "Time since I started") still works.
+
 ## Workout screen details (added 2026-11-29, from Jeremy using it on his Galaxy A35)
 - **Number check** (`workout.js` `oddNumbers()`): a finished set is flagged when weight or reps are more than double
   the person's most in earlier workouts on that exercise (triple while the exercise has under 3 sessions; cardio time
@@ -213,6 +233,7 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   outlined red, a heads-up shows on ✓, and Finish asks "Check these numbers" (Go back and fix / They're right, save
   it). It warns; it never blocks or changes. Saying "they're right" marks the sets `sure` so it doesn't ask again.
   Tuned against Jeremy's 220 imported workouts: 14 of 4,245 sets flagged, including real slips (2,422 reps, 124 reps).
+- (Moving exercises: see "Reorder" above; the old Move up / Move down menu is gone.)
 - **Add exercise picks several** (`openPicker({ multi: true })`, used by the workout and the routine editor): tap to
   tick, numbered in the order chosen, one "Add N exercises" button. Without `multi` the first tap picks and closes.
 - The strip under an exercise name (Last / Best / little bars) is a button that opens the exercise's history; the bars
@@ -251,6 +272,8 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
 - **Seeing an edit in the preview:** the offline helper serves its saved copy first, so use the app's own update
   path: open the page, wait about 8 seconds (it downloads the new files in the background), then open it again.
   It re-checks at most once a minute. Unregistering the worker and clearing caches by hand was unreliable.
+  If a reload still runs an old module even though the saved copy is new (seen 2026-12-12), open the address with a
+  new `?t=N` on the end: a plain reload can keep the old modules in memory.
 - The local preview uses port 8817 (8791 collided with another project's cached page in the pane).
 - Theme follows the house standard: one header button cycles Light → Dark → System (sun / moon / screen icon = the
   current setting); System follows the phone live. `data-theme="dark"` on `<html>`, key `setlist-theme` = light | dark |

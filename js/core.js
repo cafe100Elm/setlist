@@ -48,8 +48,10 @@ export const icons = {
   back: I('<path d="M15 5l-7 7 7 7"/>'),
   search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
   note: I('<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9.5 12.5h6M9.5 16h6"/>'),
+  grip: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>',
   noteAdd: I('<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M12.5 11.5v6M9.5 14.5h6"/>'),
   play: I('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),
+  stop: I('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/>'),
   pause: I('<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3"/>'),
   next: I('<path d="M6 6l8 6-8 6z" fill="currentColor"/><path d="M18 6v12"/>'),
   prev: I('<path d="M18 6l-8 6 8 6z" fill="currentColor"/><path d="M6 6v12"/>'),
@@ -81,6 +83,8 @@ const TITLES = {
 
 const cloudBtn = () => !!ui.friendsDot; // the Friends button shows only where sign-in is set up
 export function render() {
+  // While an exercise is being dragged into place, a redraw would drop it: wait until it lands
+  if (ui.dragging) { ui.renderLater = true; return; }
   const act = activeWorkout();
   const cloudOn = cloudBtn();
   const [kicker, title] = TITLES[ui.tab]();

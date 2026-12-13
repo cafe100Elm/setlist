@@ -199,7 +199,8 @@ function feedDoc(w, lv) {
       const sets = doneSets(we);
       if (!sets.length) continue;
       const ex = exOf(we);
-      rows.push({ n: String(ex.name).slice(0, 60), c: ex.cat, s: fmtSets(sets).slice(0, 160) });
+      // m = the muscle, k = working sets (warm-ups left out): what the body map on a friend's screen needs
+      rows.push({ n: String(ex.name).slice(0, 60), c: ex.cat, s: fmtSets(sets).slice(0, 160), m: String(ex.muscle || '').slice(0, 30), k: sets.filter((x) => x.kind !== 'w').length });
     }
     doc.d = JSON.stringify(rows);
   }
@@ -220,7 +221,7 @@ async function publish() {
   const jobs = [];
   for (const w of state.workouts.slice(0, FEED_N)) {
     const d = have.get(w.id);
-    const same = d && d.lv === lv && (w.end ? d.e === w.end && d.u === (w.u || 0) : !d.e && d.title === String(w.title || 'Workout').slice(0, 80));
+    const same = d && d.lv === lv && (w.end ? d.e === w.end && d.u === (w.u || 0) && (lv !== 'f' || !d.d || d.d.includes('"m":')) : !d.e && d.title === String(w.title || 'Workout').slice(0, 80));
     if (!same) jobs.push(cloud.put(`users/${uid}/feed/${w.id}`, feedDoc(w, lv), true)); // "true" keeps the cheers already on it
   }
   const ids = new Set(state.workouts.map((w) => w.id));

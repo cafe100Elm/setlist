@@ -21,6 +21,74 @@ tickHooks.push(() => {
   const e = etaText(w);
   if (el.textContent !== e.text) { el.textContent = e.text; el.classList.toggle('over', e.over); }
 });
+// ── Cardio stopwatch: Start / Pause / Stop for anything logged in minutes (bike, walk, Matt) ──
+// It runs on the set it will fill in: s.run = when the current stretch began (ms), s.acc = seconds
+// already counted before a pause. Both are saved with the workout, so the clock keeps going if the
+// app is closed, and shows on a synced device. Typing the minutes by hand always still works.
+const isClockable = (ex) => (TYPES[ex.type] || TYPES.wr).fields.includes('m');
+const runSec = (s) => (s.acc || 0) + (s.run ? (Date.now() - s.run) / 1000 : 0);
+const clockSet = (we) => we.sets.findIndex((s) => s.run || s.acc);
+function stopwatch(we, ei) {
+  const si = clockSet(we);
+  const s = si >= 0 ? we.sets[si] : null;
+  if (!s) {
+    const open = we.sets.findIndex((x) => !x.done);
+    return `<div class="cw"><button class="btn sm cw-go" data-a="cw-start" data-ei="${ei}">${icons.play}Start timer</button><small>${open >= 0 ? `Times set ${open + 1}` : 'Adds a set'}, or tap the minutes to type them</small></div>`;
+  }
+  return `<div class="cw on${s.run ? ' running' : ''}" role="timer" aria-label="Timer for set ${si + 1}">
+    <span class="cw-l"><b class="cw-t" data-cw="${ei}" data-run="${s.run || ''}" data-acc="${s.acc || 0}">${clock(runSec(s))}</b><small>Set ${si + 1}${s.run ? ' · running' : ' · paused'}</small></span>
+    ${s.run ? `<button class="btn sm" data-a="cw-pause" data-ei="${ei}">${icons.pause}Pause</button>` : `<button class="btn sm" data-a="cw-start" data-ei="${ei}">${icons.play}Resume</button>`}
+    <button class="btn sm primary" data-a="cw-stop" data-ei="${ei}">${icons.stop}Stop</button>
+  </div>`;
+}
+tickHooks.push(() => {
+  for (const el of document.querySelectorAll('[data-cw][data-run]')) {
+    if (!el.dataset.run) continue;
+    const t = clock(+el.dataset.acc + (Date.now() - +el.dataset.run) / 1000);
+    if (el.textContent !== t) el.textContent = t;
+  }
+});
+// Write the clock's time into its set (to the nearest 6 seconds, so minutes read 22.5, not 22.53)
+function clockInto(s) {
+  const sec = runSec(s);
+  delete s.run; delete s.acc;
+  if (sec < 1) return 0;
+  s.t = Math.max(6, Math.round(sec / 6) * 6);
+  delete s.sure;
+  return s.t;
+}
+on('cw-start', (el) => {
+  const { w, we } = ctx(el);
+  let si = clockSet(we);
+  if (si < 0) si = we.sets.findIndex((x) => !x.done);
+  if (si < 0) { we.sets.push(blank()); si = we.sets.length - 1; }
+  const s = we.sets[si];
+  if (!s.run) s.run = Date.now();
+  saveWorkout(w); render();
+});
+on('cw-pause', (el) => {
+  const { w, we } = ctx(el);
+  const s = we.sets[clockSet(we)];
+  if (!s || !s.run) return;
+  s.acc = Math.round(runSec(s));
+  delete s.run;
+  saveWorkout(w); render();
+});
+on('cw-stop', (el) => {
+  const { w, we, ex } = ctx(el);
+  const si = clockSet(we);
+  const s = we.sets[si];
+  if (!s) return;
+  const t = clockInto(s);
+  if (!t) { saveWorkout(w); render(); return; }
+  const minTxt = `${num(t / 60, 1)} min`;
+  // Minutes only (Matt, a walk): that is the whole set, so tick it. Distance + minutes: leave the
+  // distance to the person (last time's shows in grey, and ✓ takes it as it is).
+  const more = typeKeys(ex).some((k) => k !== 't');
+  if (!more) { s.done = true; startRest(state.settings.rest); }
+  saveWorkout(w); render();
+  toast(more ? `${minTxt} filled in. Check the distance, then tap ✓` : `${minTxt} logged`, 4000);
+});
 const KIND_LABEL = { w: 'W', d: 'D', f: 'F' };
 const KIND_NAME = { w: 'Warm-up set', d: 'Drop set', f: 'Set to failure' };
 
@@ -81,7 +149,7 @@ function exCard(w, we, ei, live, odd) {
       <button class="ex-name" data-a="ex-detail" data-id="${esc(we.exId)}">${esc(ex.name)}</button>
       <span class="ex-acts">
         <button class="icon-btn sm${we.note ? ' on' : ''}" data-a="ex-note" data-ei="${ei}" aria-label="${we.note ? 'Edit the note' : 'Add a note'} for ${esc(ex.name)}" title="${we.note ? 'Edit note' : 'Add a note'}">${we.note ? icons.note : icons.noteAdd}</button>
-        ${live ? `<button class="icon-btn sm" data-a="ex-menu" data-ei="${ei}" aria-label="Options for ${esc(ex.name)}">${icons.dots}</button>` : ''}
+        ${live ? `<button class="icon-btn sm" data-a="ex-menu" data-ei="${ei}" aria-label="Reorder or remove exercises" title="Reorder or remove">${icons.dots}</button>` : ''}
       </span>
     </div>
     <div class="ex-sub">${badge(ex.cat)}<span>${esc([ex.muscle, ex.equip].filter(Boolean).join(' · '))}</span></div>
@@ -91,12 +159,15 @@ function exCard(w, we, ei, live, odd) {
       <div class="srow shead" style="--n:${fields.length}"><span>SET</span><span>PREVIOUS</span>${fields.map((f) => `<span>${FIELDS[f].head}</span>`).join('')}<span>${live ? '✓' : ''}</span></div>
       ${rows}
     </div>
+    ${live && isClockable(ex) ? stopwatch(we, ei) : ''}
     ${live ? `<div class="row set-btns">${ex.type === 't' && we.sets.some((s) => !s.done) ? `<button class="btn sm timer-btn" data-a="guide-open" data-ei="${ei}" aria-label="Count down ${esc(ex.name)} for me">${icons.play}Timer</button>` : ''}<button class="btn sm grow" data-a="set-add" data-ei="${ei}">+ Add set</button>${we.sets.length > 1 ? `<button class="btn sm" data-a="set-del" data-ei="${ei}">− Set</button>` : ''}</div>` : ''}
   </section>`;
 }
 
 registerView('log', () => {
   const w = current();
+  if (w && !w.end && ui.reorder) return reorderView(w);
+  ui.reorder = null;
   if (!w) {
     const last = state.workouts[0];
     return `<div class="empty-box"><div class="empty-ic">${icons.log}</div><h2>No workout open</h2><p>Start an empty workout and add exercises as you go, or begin from one of your routines.</p>
@@ -260,36 +331,143 @@ function checkNumbers(odd) {
   });
 }
 
+// ── Reorder: the "…" on an exercise folds the workout into a list of names to drag into order ──
+// (Details and history = tap the exercise name; removing an exercise is the ✕ in this list.)
+function reorderView(w) {
+  const from = ui.reorder.from;
+  return `<section class="ro-head">
+      <div class="ro-top"><h2>Reorder exercises</h2><button class="btn primary" data-a="ro-done">Done</button></div>
+      <p class="hint">Drag <span class="ro-dots">${icons.grip}</span> to move an exercise. ✕ takes it out of this workout.</p>
+    </section>
+    <div class="ro-list" id="ro-list">${w.exercises.map((we, ei) => {
+      const ex = exOf(we);
+      const done = we.sets.filter((s) => s.done).length;
+      return `<div class="ro-row${ei === from ? ' from' : ''}">
+        <button class="ro-handle" data-ei="${ei}" aria-label="Move ${esc(ex.name)}: drag, or use the up and down arrow keys">${icons.grip}</button>
+        <span class="ro-t"><b>${esc(ex.name)}</b><small>${done ? `${done} of ${plural(we.sets.length, 'set')} done` : plural(we.sets.length, 'set')}</small></span>
+        ${badge(ex.cat)}
+        <button class="icon-btn sm ro-del" data-a="ex-remove" data-ei="${ei}" aria-label="Remove ${esc(ex.name)} from this workout">✕</button>
+      </div>`;
+    }).join('')}</div>
+    <button class="btn primary big ro-done" data-a="ro-done">Done</button>`;
+}
 on('ex-menu', (el) => {
-  const { w, we, ex } = ctx(el);
-  const ei = +el.dataset.ei;
-  openSheet({
-    cls: 'menu',
-    html: `<h3>${esc(ex.name)}</h3>
-      ${ei > 0 ? `<button class="menu-item" data-a="ex-move" data-ei="${ei}" data-d="-1">Move up</button>` : ''}
-      ${ei < w.exercises.length - 1 ? `<button class="menu-item" data-a="ex-move" data-ei="${ei}" data-d="1">Move down</button>` : ''}
-      <button class="menu-item" data-a="ex-detail-close" data-id="${esc(we.exId)}">Details and history</button>
-      <button class="menu-item danger-text" data-a="ex-remove" data-ei="${ei}">Remove from this workout</button>
-      <button class="btn big" data-a="sheet-close">Cancel</button>`,
-  });
+  ui.reorder = { from: +el.dataset.ei };
+  render();
+  window.scrollTo(0, 0);
 });
-on('ex-move', (el) => {
-  const w = current(), i = +el.dataset.ei, j = i + +el.dataset.d;
-  [w.exercises[i], w.exercises[j]] = [w.exercises[j], w.exercises[i]];
-  saveWorkout(w); closeSheet(); render();
+on('ro-done', () => {
+  const i = ui.reorder ? ui.reorder.from : -1;
+  ui.reorder = null;
+  render();
+  const card = document.getElementById('ex-' + i);
+  if (card) card.scrollIntoView({ block: 'center' });
+});
+function moveEx(from, to) {
+  const w = current();
+  if (!w || from === to) return;
+  const [m] = w.exercises.splice(from, 1);
+  w.exercises.splice(to, 0, m);
+  ui.reorder.from = to;
+  saveWorkout(w);
+}
+// Dragging by the six-dot handle (finger, mouse or pen)
+let drag = null;
+document.addEventListener('pointerdown', (e) => {
+  const h = e.target.closest && e.target.closest('.ro-handle');
+  if (!h || drag) return;
+  e.preventDefault();
+  const list = document.getElementById('ro-list');
+  const rows = [...list.children];
+  const row = h.closest('.ro-row');
+  const from = rows.indexOf(row);
+  const rects = rows.map((r) => r.getBoundingClientRect());
+  const gap = rows.length > 1 ? rects[1].top - rects[0].bottom : 0;
+  drag = { id: e.pointerId, rows, row, from, to: from, y: e.clientY, y0: e.clientY, sy0: window.scrollY, rects, step: rects[from].height + gap };
+  ui.dragging = true;
+  row.classList.add('lift');
+  list.classList.add('dragging');
+  try { h.setPointerCapture(e.pointerId); } catch (err) { /* fine without it */ }
+  requestAnimationFrame(edgeScroll);
+});
+function place() {
+  const d = drag;
+  const dy = d.y - d.y0 + (window.scrollY - d.sy0);
+  d.row.style.transform = `translateY(${dy}px)`;
+  const mid = d.rects[d.from].top + d.rects[d.from].height / 2 + dy;
+  let to = d.from;
+  d.rects.forEach((r, i) => {
+    const m = r.top + r.height / 2;
+    if (i < d.from && mid < m) to = Math.min(to, i);
+    if (i > d.from && mid > m) to = Math.max(to, i);
+  });
+  d.to = to;
+  d.rows.forEach((r, i) => {
+    if (i === d.from) return;
+    const s = i >= to && i < d.from ? d.step : i <= to && i > d.from ? -d.step : 0;
+    r.style.transform = s ? `translateY(${s}px)` : '';
+  });
+}
+// Near the top or bottom of the screen, the page scrolls so a long list can be reordered
+function edgeScroll() {
+  if (!drag) return;
+  const edge = 90, bottom = window.innerHeight - 110;
+  const v = drag.y < edge ? -Math.ceil((edge - drag.y) / 8) : drag.y > bottom ? Math.ceil((drag.y - bottom) / 8) : 0;
+  if (v) { window.scrollBy(0, v); place(); }
+  requestAnimationFrame(edgeScroll);
+}
+document.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  e.preventDefault();
+  drag.y = e.clientY;
+  place();
+}, { passive: false });
+function drop(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const { from, to } = drag;
+  drag = null;
+  ui.dragging = false;
+  moveEx(from, to);
+  ui.renderLater = false;
+  render();
+  if (from !== to) {
+    const h = document.querySelectorAll('.ro-handle')[to];
+    if (h) h.focus({ preventScroll: true });
+  }
+}
+document.addEventListener('pointerup', drop);
+document.addEventListener('pointercancel', drop);
+// Without a finger: focus a handle and use the arrow keys
+document.addEventListener('keydown', (e) => {
+  const h = e.target.closest && e.target.closest('.ro-handle');
+  if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault();
+  const from = +h.dataset.ei, to = from + (e.key === 'ArrowUp' ? -1 : 1);
+  const w = current();
+  if (!w || to < 0 || to >= w.exercises.length) return;
+  moveEx(from, to);
+  render();
+  const n = document.querySelectorAll('.ro-handle')[to];
+  if (n) n.focus();
 });
 on('ex-remove', async (el) => {
   const { w, we, ex } = ctx(el);
   closeSheet();
   const n = we.sets.filter((s) => s.done).length;
   if (n && !(await confirmBox({ title: `Remove ${ex.name}?`, body: `${plural(n, 'completed set')} will be removed from this workout.`, ok: 'Remove', danger: true }))) return;
-  w.exercises.splice(w.exercises.indexOf(we), 1);
+  const i = w.exercises.indexOf(we);
+  w.exercises.splice(i, 1);
+  if (ui.reorder) { ui.reorder.from = Math.min(ui.reorder.from, w.exercises.length - 1); if (!w.exercises.length) ui.reorder = null; }
   saveWorkout(w); render();
 });
 
 export async function finishWorkout() {
   const w = current();
   if (!w || w.end) return;
+  // A cardio timer still going (or paused): stop it and count that set as done
+  let clocked = false;
+  for (const we of w.exercises) for (const s of we.sets) if ((s.run || s.acc) && clockInto(s)) { s.done = true; clocked = true; }
+  if (clocked) { saveWorkout(w); render(); }
   if (!wSets(w)) {
     const ok = await confirmBox({ title: 'Nothing to save yet', body: 'No sets are marked complete, so finishing now discards this workout. Nothing will be saved to History.', ok: 'Discard workout', cancel: 'Keep going', danger: true });
     if (!ok) return;

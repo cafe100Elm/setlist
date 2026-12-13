@@ -1,12 +1,14 @@
 // The Friends screen: who you follow, who follows you, their recent workouts,
 // cheers, this week's scoreboard, and your invite link. Opens from the people
 // button in the header. The workings are in js/social.js.
-import { state } from './store.js';
+import { state, findExByName, getEx } from './store.js';
 import { ui, on, onSubmit, openSheet, closeSheet, topSheet, render, go, toast, confirmBox, promptBox, icons, badge } from './core.js';
 import { socialInfo, feed, feedItem, board, onSocial, onSocialEvent, lookup, follow, unfollow, approve, removeFollower, cheer, setName, setInvite, takeInviteFromAddress, initSocial, tidyCode } from './social.js';
 import { syncUser } from './sync.js';
 import { appUrl, copyText } from './share.js';
 import { esc, num, mins, fmtDate, fmtTime, plural, isIOS, isStandalone } from './util.js';
+import { guessMuscle } from './lib.js';
+import { bodySvg, keyHtml, regionsOf, level, REGIONS } from './bodymap.js';
 
 const CLAP = '👏';
 // A friend's published workout is their data, not ours: only ever use a known one-letter category from it.
@@ -223,7 +225,7 @@ on('fr-share', () => shareInvite());
 
 // ── One friend's workout ──
 let detail = null;
-function detailHtml(x) {
+export function detailHtml(x) { // exported so it can be tried out with made-up workouts
   const me = (syncUser() || {}).uid;
   const mine = x.cheers.some((c) => c.uid === me);
   const others = x.cheers.filter((c) => c.uid !== me).map((c) => c.name);
@@ -237,9 +239,31 @@ function detailHtml(x) {
       <div><h2>${esc(x.title)}${x.live ? ' <i class="live-tag">LIVE</i>' : ''}</h2><p class="muted">${fmtDate(x.t, { weekday: true, year: true })} · ${fmtTime(x.t)}</p></div>
       ${x.live ? `<p class="sync-note">${esc(x.name)} is working out right now. The details appear when they finish.</p>` : `
       <div class="figs"><div><b>${mins(x.e - x.t)}</b><span>Time</span></div><div><b>${num(x.sets, 0)}</b><span>Sets</span></div><div><b>${x.vol ? num(x.vol, 0) : '–'}</b><span>Lb lifted</span></div></div>
-      ${rows.length ? `<div class="list">${rows.map((r) => `<div class="lrow"><span><b>${esc(r.n)}</b><small>${esc(r.s)}</small></span>${badge(safeCat(r.c))}</div>`).join('')}</div>` : `<p class="muted">${x.full ? 'No sets were ticked off in this one.' : `${esc(x.name)} shares summaries only, so the exercises aren't shown.`}</p>`}`}
+      ${rows.length ? `${mapOf(rows)}<h3 class="fr-sub">Exercises</h3><div class="list">${rows.map((r) => `<div class="lrow"><span><b>${esc(r.n)}</b><small>${esc(r.s)}</small></span>${badge(safeCat(r.c))}</div>`).join('')}</div>` : `<p class="muted">${x.full ? 'No sets were ticked off in this one.' : `${esc(x.name)} shares summaries only, so the exercises aren't shown.`}</p>`}`}
       <button class="btn big${mine ? '' : ' primary'}" data-a="fr-cheer" data-u="${esc(x.who)}" data-id="${esc(x.id)}" data-on="${mine ? '' : '1'}">${CLAP} ${mine ? 'Cheered. Tap to undo' : 'Cheer'}</button>
       ${who.length ? `<p class="muted center">Cheered by ${esc(who.join(', '))}</p>` : ''}
+    </div>`;
+}
+// The body map for one published workout. Newer workouts carry each exercise's muscle
+// (m) and working sets (k); older ones are matched by name on this device instead.
+const STRENGTH = new Set(['m', 'f', 'b']);
+function mapOf(rows) {
+  const per = {};
+  for (const r of rows) {
+    if (!STRENGTH.has(safeCat(r.c))) continue;
+    let muscle = typeof r.m === 'string' ? r.m : '';
+    if (!muscle) { const id = findExByName(String(r.n || '')); muscle = id ? (getEx(id) || {}).muscle || '' : guessMuscle(String(r.n || '')); }
+    const k = Number.isFinite(r.k) ? Math.max(0, Math.min(99, r.k)) : String(r.s || '').split(' · ').length;
+    for (const g of regionsOf(muscle)) per[g] = (per[g] || 0) + k;
+  }
+  const top = Object.entries(per).sort((a, b) => b[1] - a[1]);
+  if (!top.length) return '';
+  const fill = {};
+  for (const [g, n] of top) fill[g] = level(n, 7); // one workout: the same steps as "sets a week"
+  return `<div class="card fr-map">
+      <div class="bm-wrap">${bodySvg({ fill })}</div>
+      ${keyHtml('Sets in this workout')}
+      <p class="bm-say"><b>Mostly:</b> ${top.slice(0, 3).map(([g, n]) => `${REGIONS[g]} (${n})`).join(', ')}</p>
     </div>`;
 }
 on('fr-open', (el) => {

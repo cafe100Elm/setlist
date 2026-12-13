@@ -17,7 +17,8 @@ const STEPS = [
   },
   {
     title: 'Start a workout',
-    body: ['Three ways to begin: an empty workout, one of your routines, or today\'s item from a plan.', 'Inside a workout, tap + Add exercise and search by name, muscle or equipment. Your most-used exercises come first. Tick as many as you want, then add them all with one button.'],
+    body: ['Three ways to begin: an empty workout, one of your routines, or today\'s item from a plan.', 'Inside a workout, tap + Add exercise and search by name, muscle or equipment. Your most-used exercises come first. Tick as many as you want, then add them all with one button.',
+      'To change the order, tap ··· on any exercise: the workout folds into a list of names. Drag the six dots to move one, ✕ takes one out, and Done brings the full workout back.'],
     go: { tab: 'home', label: 'Go to Home' },
     art: () => `<div class="card start"><h2>Start a workout</h2><div class="row"><span class="t-input">Name it (optional)</span><span class="btn primary">Start →</span></div>
       <div class="tiles"><span class="tile"><b>Upper</b><small>8 exercises · ≈ 31 min</small></span><span class="tile"><b>Legs</b><small>7 exercises · ≈ 27 min</small></span></div></div>`,
@@ -66,10 +67,10 @@ const STEPS = [
   },
   {
     title: 'Some things are just time',
-    body: ['Your mat routine (Matt), a dog walk, the bike: these are logged in minutes.', 'Tap the minutes box and choose "Time since I started" to record how long you\'ve been going.'],
+    body: ['Your mat routine (Matt), a dog walk, the bike: these are logged in minutes.', 'Tap Start timer when you begin, Pause if you stop for a bit, and Stop at the end: the minutes are filled in for you. It keeps counting if you close the app.', 'Forgot to start it? Tap the minutes box and type them, or choose "Time since I started".'],
     art: () => `<div class="card ex"><div class="ex-head"><span class="ex-name">Matt</span></div><div class="ex-sub">${badge('y')}<span>Full body · Mat</span></div>
       <div class="sets">${head(['MIN'])}${row(1, '30:00', [['32']], true)}</div></div>
-      <div class="pad-chips"><span class="t-chip">Time since I started: 32 min</span></div>`,
+      <div class="cw on running"><span class="cw-l"><b class="cw-t">31:47</b><small>Set 1 · running</small></span><span class="btn sm">${icons.pause}Pause</span><span class="btn sm primary">${icons.stop}Stop</span></div>`,
   },
   {
     title: 'Guided stretching',
@@ -98,7 +99,7 @@ const STEPS = [
   {
     title: 'Train with friends',
     body: ['Tap the people button at the top to open Friends. Send a friend your invite link: they sign in with Google and ask to follow you, and you accept. Nobody sees anything of yours until you say yes.',
-      'You see each other\'s finished workouts, can cheer them, and get a this-week scoreboard. You choose whether followers see full workouts or only summaries. Notes are never shared.'],
+      'You see each other\'s finished workouts, can cheer them, and get a this-week scoreboard. Open one to see its time, sets and pounds, with a body map of the muscles it worked. You choose whether followers see full workouts or only summaries. Notes are never shared.'],
     art: () => `<div class="t-feed"><div class="wrow"><span class="wrow-t"><b>Sam · Legs <i class="live-tag">LIVE</i></b><small>Working out now · started 6:32 AM</small></span></div><div class="wrow"><span class="wrow-t"><b>Alex · Upper</b><small>Tue, Nov 24 · 41 min · 16 sets</small></span><span class="cheer-n">👏 2</span></div></div>
       <div class="board"><div class="brow bhead"><span></span><span>Workouts</span><span>Lb lifted</span></div><div class="brow"><span><i>1</i>Alex</span><span>3</span><span>31,200</span></div><div class="brow me"><span><i>2</i>You</span><span>2</span><span>24,600</span></div></div>`,
   },
