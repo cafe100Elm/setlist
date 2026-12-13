@@ -7,6 +7,7 @@ import { esc, clock, plural } from './util.js';
 import { startWorkout, routineFromTemplate } from './workout.js';
 import { openPicker, exercisesPanel } from './exercises.js';
 import { plansPanel } from './plans.js';
+import { bodyPanel } from './bodymap.js';
 import { timeChip } from './coach.js';
 import { guidedMin } from './guide.js';
 
@@ -122,8 +123,9 @@ registerView('library', () => `
     <button class="${ui.lib === 'routines' ? 'on' : ''}" data-a="lib" data-v="routines" role="tab" aria-selected="${ui.lib === 'routines'}">Routines</button>
     <button class="${ui.lib === 'plans' ? 'on' : ''}" data-a="lib" data-v="plans" role="tab" aria-selected="${ui.lib === 'plans'}">Plans</button>
     <button class="${ui.lib === 'exercises' ? 'on' : ''}" data-a="lib" data-v="exercises" role="tab" aria-selected="${ui.lib === 'exercises'}">Exercises</button>
+    <button class="${ui.lib === 'body' ? 'on' : ''}" data-a="lib" data-v="body" role="tab" aria-selected="${ui.lib === 'body'}">Body</button>
   </div>
-  ${ui.lib === 'routines' ? routinesPanel() : ui.lib === 'plans' ? plansPanel() : exercisesPanel()}`);
+  ${ui.lib === 'routines' ? routinesPanel() : ui.lib === 'plans' ? plansPanel() : ui.lib === 'body' ? bodyPanel() : exercisesPanel()}`);
 
 on('lib', (el) => { ui.lib = el.dataset.v; render(); window.scrollTo(0, 0); });
 

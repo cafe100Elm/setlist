@@ -55,7 +55,7 @@ registerView('insights', () => {
   const ms = muscles().slice(0, 12);
   if (ms.length) {
     const max = ms[0].vol;
-    h += `<section class="card"><div class="card-h"><h2>Muscle focus</h2><span class="muted">Pounds lifted, all time</span></div>
+    h += `<section class="card"><div class="card-h"><h2>Muscle focus</h2><button class="more" data-a="bm-open" data-v="worked">Body map →</button></div><p class="muted">Pounds lifted, all time</p>
       <div class="hbars">${ms.map((m) => `<div class="hbar"><div class="hbar-t"><b>${esc(m.muscle)}</b><span>${abbr(m.vol)} lb · ${plural(m.sessions, 'session')}</span></div>
         <div class="hbar-b"><i style="width:${Math.max(2, (m.vol / max) * 100)}%"></i></div><small>Top lift: ${esc(m.top.name)} (${abbr(m.top.vol)} lb)</small></div>`).join('')}</div>
     </section>`;

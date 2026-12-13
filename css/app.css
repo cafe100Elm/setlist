@@ -662,3 +662,46 @@ details.next summary { font-size: 12px; font-weight: 800; letter-spacing: .1em; 
 }
 /* A short, wide screen (a phone or small tablet on its side): the ring gives way before the buttons do */
 @media (max-height: 520px) { .g-ring { --ring: min(40vw, 34vh); } .g-cue, .g-more { display: none; } .g-play { width: 60px; height: 60px; } }
+
+/* ── Body map (js/bodymap.js) ──
+   One blue scale, light to dark (never red against green: Jeremy is red-green colour blind).
+   Chosen muscles in "Build a workout" are orange with a thick outline. */
+:root { --bm-body: #e9e4d8; --bm0: #d6cfbf; --bm1: #aecbf3; --bm2: #6fa0e6; --bm3: #4d86d6; --bm4: #1f4c9e; }
+[data-theme="dark"] { --bm-body: #2a2e35; --bm0: #3b414b; --bm1: #2b5899; --bm2: #4581d6; --bm3: #85b5f2; --bm4: #cfe4ff; }
+.bm-wrap { display: flex; justify-content: center; }
+.bm-svg { width: 100%; max-width: 430px; max-height: 56vh; height: auto; }
+.bm-svg path { stroke: var(--bm-body); stroke-width: 2.2; stroke-linejoin: round; }
+.bm-body { fill: var(--bm-body); }
+.bm-r { fill: var(--bm0); transition: fill .15s; }
+.bm-r[data-a] { cursor: pointer; }
+.bm-l1 { fill: var(--bm1); background: var(--bm1); }
+.bm-l2 { fill: var(--bm2); background: var(--bm2); }
+.bm-l3 { fill: var(--bm3); background: var(--bm3); }
+.bm-l4 { fill: var(--bm4); background: var(--bm4); }
+i.bm-l0, span.bm-l0 { background: var(--bm0); }
+.bm-svg .bm-focus { stroke: var(--ink); stroke-width: 3; paint-order: stroke; }
+.bm-svg .bm-sel { fill: var(--accent); stroke: var(--ink); stroke-width: 2.4; }
+.bm-cap { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; fill: var(--muted); text-anchor: middle; }
+.bm-key { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.bm-key > div { display: flex; align-items: center; gap: 5px; }
+.bm-key span { font-weight: 800; }
+.bm-key i { width: 16px; height: 12px; border-radius: 3px; display: inline-block; }
+.bm-key small { font-size: 12px; margin-right: 6px; font-weight: 700; }
+.bm-say { font-size: 14px; color: var(--muted); text-align: center; min-height: 20px; }
+.bm-say b { color: var(--ink); }
+.bm-ranges, .bm-groups { flex-wrap: wrap; }
+.bm-dates { gap: 10px; }
+.bm-dates .fld { flex: 1; min-width: 0; }
+.bm-list { display: flex; flex-direction: column; }
+.bm-row { display: grid; grid-template-columns: 14px 96px 1fr 34px; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--line); font-size: 14.5px; }
+.bm-row:first-child { border-top: 0; }
+.bm-row.on { background: var(--raised); border-radius: 10px; }
+.bm-row b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bm-row em { font-style: normal; font-weight: 800; text-align: right; }
+.bm-sw { width: 14px; height: 14px; border-radius: 4px; }
+.bm-bar { height: 10px; border-radius: 5px; background: var(--cell); overflow: hidden; }
+.bm-bar i { display: block; height: 100%; border-radius: 5px; background: var(--bm3); }
+.bm-ex { padding-top: 2px; padding-bottom: 2px; }
+.bm-foot { position: sticky; bottom: calc(78px + var(--safe-b)); z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 8px 8px 14px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 8px; }
+.bm-foot-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: 14.5px; }
+.bm-foot .btn svg { width: 15px; height: 15px; }

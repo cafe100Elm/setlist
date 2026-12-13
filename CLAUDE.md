@@ -24,7 +24,7 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
 - `js/store.js` storage · `js/lib.js` exercises, templates, name-guessing · `js/stats.js` every calculation ·
   `js/io.js` import/export · `js/core.js` frame, sheets, number pad, rest timer, theme · `js/workout.js` workout rules ·
   one file per screen: `home`, `log`, `library` (+ `exercises`, `plans`), `insights`, `history`, `settings` · `js/share.js` · `js/charts.js` ·
-  `js/guide.js` (guided sessions: the count-down player) ·
+  `js/guide.js` (guided sessions: the count-down player) · `js/bodymap.js` (the body map: Library → Body) ·
   `js/coach.js` (time estimates + what-to-aim-for) · `js/tour.js` (the built-in walkthrough) ·
   `js/sync.js` (optional sync: what to send, what to accept, merging) · `js/cloud.js` (the only file that talks to
   Firebase) · `js/social.js` (following: requests, feeds, cheers, publishing) · `js/friends.js` (the Friends screen) ·
@@ -56,7 +56,7 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   one), `off`. "Next weight up" = the next heavier weight the person has already used on that exercise (matches their
   machine), else +2.5 / 5 / 10 by size. Shown as the "Aim" strip in a live workout (Use fills the sets; nothing is
   changed silently), on the finish sheet ("What to aim for next time") and in exercise details.
-- **Tour** (`tour.js`): thirteen steps (step 4 explains the Last / Best strip, its bars and the note icon; step 10 is "Guided stretching"; step 12 is "Train with friends"), pictures built from the app's own CSS classes with sample numbers. Opens from
+- **Tour** (`tour.js`): fourteen steps (step 4 explains the Last / Best strip, its bars and the note icon; step 10 is "Guided stretching"; step 12 is "Body map"; step 13 is "Train with friends"), pictures built from the app's own CSS classes with sample numbers. Opens from
   Settings → How to use Setlist, and once from a Home card (`settings.tourSeen`). **When a feature changes how the
   app is used, update the matching tour step in the same change.** Jeremy preferred this over a YouTube video.
 
@@ -188,6 +188,22 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   from the mat on the iPad. The list and the "Session complete" card stay as normal sheets on a tablet.
 - Routine time estimates elsewhere add 30 s of changeover per hold; guided sessions use `guidedMin()` (5 s) instead.
 - Not built: pictures of the stretches, a category grid, multi-day stretch series, marking a custom exercise two-sided.
+
+## Body map (added 2026-12-12; Library → Body, also "Body map →" on Insights' Muscle focus)
+- Jeremy asked for four features on 2026-12-12, built and published one at a time with a check-in between:
+  1 body map (this), 2 drag to reorder exercises in a workout, 3 friends' workouts shown with the body map + headline
+  stats, 4 Start / Pause / Stop timer for cardio (typing the time stays possible). Only 1 is built so far.
+- **Jeremy is red-green colour blind.** Worked muscles use one blue scale (light → dark; in dark mode dark → light),
+  always with a key ("Sets a week" 0 / 1–2 / 3–5 / 6–9 / 10+) and numbers in the list. Chosen muscles in "Build a
+  workout" are orange with a thick outline. Never show meaning with red against green.
+- The figure is our own simple SVG (front + back, right side drawn and mirrored). 18 groups in `REGIONS`. An
+  exercise's `muscle` text maps to groups through `MAP` (e.g. "Back" → upper back + lats, "Core" → abs + obliques,
+  "Grip" → forearms). Only strength categories (machine, free weight, bodyweight) count; cardio and stretching are
+  listed under the map as "Not on the map". Warm-up sets are left out.
+- Shading = sets a week (sets × 7 / days in range), so a week and a month read the same way.
+- "Build a workout": tap groups, or Upper body / Lower body / Core. Those buttons tick one exercise per main group:
+  the one the person has logged most, else a starter from `STARTER`. Start creates the workout titled after the
+  group; Save makes a routine. Sets come from last time, as when adding an exercise normally.
 
 ## Workout screen details (added 2026-11-29, from Jeremy using it on his Galaxy A35)
 - **Number check** (`workout.js` `oddNumbers()`): a finished set is flagged when weight or reps are more than double

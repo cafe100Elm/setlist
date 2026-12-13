@@ -3,6 +3,7 @@
 // Opens from Home (first time) and from Settings → How to use Setlist.
 import { on, openSheet, closeSheet, go, setSetting, render, ui, icons, badge } from './core.js';
 import { barChart, spark } from './charts.js';
+import { bodySvg, keyHtml } from './bodymap.js';
 
 const row = (n, prev, cells, done) => `<div class="srow${done ? ' done' : ''}" style="--n:${cells.length}"><span class="snum">${n}</span><span class="sprev">${prev}</span>${cells.map(([v, ghost]) => `<span class="cell${ghost ? ' ghost' : ''}">${v}</span>`).join('')}<span class="chk">${icons.check}</span></div>`;
 const head = (cols) => `<div class="srow shead" style="--n:${cols.length}"><span>SET</span><span>PREVIOUS</span>${cols.map((c) => `<span>${c}</span>`).join('')}<span>✓</span></div>`;
@@ -86,6 +87,13 @@ const STEPS = [
     go: { tab: 'insights', label: 'Go to Insights' },
     art: () => `<div class="card">${barChart({ data: [8, 11, 6, 13, 9, 15, 12, 17].map((v, i) => ({ label: `W${i + 1}`, v: v * 1000 })), h: 110, hiLast: true })}
       <div class="lrow"><span><b>Leg Press</b><small>New record</small></span><span class="pr-badge">322 <small>est. 1RM</small></span></div></div>`,
+  },
+  {
+    title: 'Body map',
+    body: ['Library → Body shows which muscles you have worked: the darker the blue, the more sets each week. Pick a week, a month, 3 months or your own dates, and tap a muscle to see what worked it.',
+      'Switch to Build a workout and tap the muscles you want to train, or Upper body, Lower body or Core. Setlist ticks the exercises you use most for each one; change any, then Start or Save as a routine.'],
+    go: { tab: 'library', lib: 'body', label: 'Go to Body' },
+    art: () => `<div class="card" style="gap:6px">${bodySvg({ fill: { chest: 3, shoulders: 2, triceps: 2, lats: 4, upperBack: 3, biceps: 1, abs: 1 }, labels: false })}${keyHtml()}</div>`,
   },
   {
     title: 'Train with friends',
