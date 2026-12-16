@@ -37,6 +37,14 @@ Workouts half of the old Health Dashboard that ran inside Muse. Folder: `~/Proje
   `w` lb, `r` reps, `t` seconds (cardio shows minutes but stores seconds), `d` miles, `end: null` = in progress.
 - Exercise "type" decides the set columns: `wr` weight+reps, `r` reps, `t` seconds, `c` miles+minutes, `wd` weight+distance,
   `tm` minutes only (added for "Matt", Jeremy's name for his mat routine: he only wants time spent).
+- **Past workouts** (added 2026-12-16; "Log a past workout" on Home, History and the empty Workout tab): a sheet asks
+  day / start time / minutes, then it is an ordinary in-progress workout with `len` (ms) instead of a running clock
+  (`isPast()` in workout.js). It shows "PAST · Dec 14" where a live one shows its clock; no rest timer, stopwatch,
+  time-left line, Guide me or "Time since I started"; never published to friends as "working out now". Finish
+  ("Save to History") sets `end = start + len`. **Reopening a workout more than 3 hours after it ended** uses the same
+  mode, so it keeps its own day and length (before, finishing it again moved its end to now).
+- **Yoga Session** (`yoga-session`) is type `tm` (minutes) since 2026-12-16; it was `t` (seconds). Sets store seconds
+  either way, so earlier sessions read correctly. The poses and stretches stay in seconds.
 - **Plans** (Library → Plans, added 2026-11-25): `PLANS` in `js/lib.js` are repeating day cycles built from the routine
   templates. Following one saves `settings.plan = { id, start }`; `js/plans.js` draws the flow diagram, the month
   calendar (✓ = a workout was logged that day) and Home's "Today" card. Dates come from day 1, not weekdays.

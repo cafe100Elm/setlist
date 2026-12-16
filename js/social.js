@@ -220,6 +220,7 @@ async function publish() {
   const have = new Map(soc.mine.map((d) => [d.id, d]));
   const jobs = [];
   for (const w of state.workouts.slice(0, FEED_N)) {
+    if (!w.end && w.len != null) continue; // a past workout still being filled in: not "working out now"
     const d = have.get(w.id);
     const same = d && d.lv === lv && (w.end ? d.e === w.end && d.u === (w.u || 0) && (lv !== 'f' || !d.d || d.d.includes('"m":')) : !d.e && d.title === String(w.title || 'Workout').slice(0, 80));
     if (!same) jobs.push(cloud.put(`users/${uid}/feed/${w.id}`, feedDoc(w, lv), true)); // "true" keeps the cheers already on it

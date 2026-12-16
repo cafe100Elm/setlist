@@ -46,10 +46,11 @@ registerView('home', () => {
   // Start
   h += `<section class="card start">`;
   if (act) {
-    h += `<button class="resume" data-a="resume"><span class="live-tag">LIVE</span><span class="resume-t"><b>${esc(act.title)}</b><small>${plural(act.exercises.length, 'exercise')} · <span id="resume-time">${clock((Date.now() - act.start) / 1000)}</span></small></span><span class="resume-go">Resume →</span></button>`;
+    h += `<button class="resume" data-a="resume"><span class="live-tag">${act.len != null ? 'PAST' : 'LIVE'}</span><span class="resume-t"><b>${esc(act.title)}</b><small>${plural(act.exercises.length, 'exercise')} · <span id="resume-time">${act.len != null ? fmtDate(act.start) : clock((Date.now() - act.start) / 1000)}</span></small></span><span class="resume-go">Resume →</span></button>`;
   } else {
     h += `<h2>Start a workout</h2>
-      <form class="row" data-s="start"><input name="title" placeholder="Name it (optional)" autocomplete="off" enterkeyhint="go" aria-label="Workout name"><button class="btn primary">Start →</button></form>`;
+      <form class="row" data-s="start"><input name="title" placeholder="Name it (optional)" autocomplete="off" enterkeyhint="go" aria-label="Workout name"><button class="btn primary">Start →</button></form>
+      <button class="link past-link" data-a="past-open">Forgot to log one? Log a past workout</button>`;
     const mine = state.routines.slice(0, 4);
     if (mine.length) {
       h += `<div class="tiles">${mine.map((r) => `<button class="tile" data-a="routine-start" data-id="${r.id}"><b>${esc(r.name)}</b><small>${plural(r.exercises.length, 'exercise')} · ≈ ${approxMin(estimate(r.exercises).sec)} min${r.desc ? ' · ' + esc(r.desc) : ''}</small></button>`).join('')}</div>`;

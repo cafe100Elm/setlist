@@ -739,3 +739,12 @@ i.bm-l0, span.bm-l0 { background: var(--bm0); }
 .cw.on { flex-wrap: nowrap; }
 .cw-l { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
 .cw.running .cw-t { color: var(--accent); }
+
+/* Logging a past workout (log.js pastSheet) */
+.past-note { font-size: 14px; color: var(--muted); background: var(--cell); border-radius: 12px; padding: 9px 12px; }
+.past-note .link { font-size: 14px; padding: 0; }
+.past-when { gap: 10px; }
+.past-when .fld { flex: 1; min-width: 0; }
+.past-link { display: block; margin-top: 4px; font-size: 14px; }
+.past-btn { width: 100%; }
+.past-btn svg { width: 18px; height: 18px; }

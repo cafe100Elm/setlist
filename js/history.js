@@ -39,6 +39,7 @@ registerView('history', () => {
   }
   const t = totals();
   return `<div class="stats three"><div><b>${num(t.workouts, 0)}</b><span>Workouts</span></div><div><b>${num(t.sets, 0)}</b><span>Sets</span></div><div><b>${abbr(t.vol)}</b><span>Lb lifted</span></div></div>
+    <button class="btn big past-btn" data-a="past-open">${icons.plus}Log a past workout</button>
     <label class="search">${icons.search}<input type="search" value="${esc(ui.histQ)}" placeholder="Search workouts or exercises" data-i="hist-q" autocomplete="off" autocapitalize="off" aria-label="Search history"></label>
     <div id="hist-list">${list()}</div>`;
 });

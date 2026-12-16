@@ -184,7 +184,7 @@ const L = [
   ['breathwork', 'Breathwork', 'y', 'Recovery', 'None', 't', 'In through the nose for four, out slowly for six', []],
   ['foam-rolling', 'Foam Rolling', 'y', 'Recovery', 'Roller', 't', 'Slow passes, pause on tight spots, keep breathing', []],
   ['matt', 'Matt', 'y', 'Full body', 'Mat', 'tm', 'A mat routine, logged as one block of minutes', ['Mat', 'Mat routine', 'Mat work']],
-  ['yoga-session', 'Yoga Session', 'y', 'Full body', 'Mat', 't', 'A full class or free practice, logged as one block', ['Yoga']],
+  ['yoga-session', 'Yoga Session', 'y', 'Full body', 'Mat', 'tm', 'A full class or free practice, logged as one block of minutes', ['Yoga']],
 ];
 
 // Holds done on one side and then the other. In a guided session the time is

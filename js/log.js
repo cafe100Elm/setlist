@@ -5,7 +5,7 @@ import { TYPES, FIELDS } from './lib.js';
 import { prevSession, exSummary, wVol, wSets } from './stats.js';
 import { spark } from './charts.js';
 import { esc, num, clock, mins, fmtDate, fmtTime, fmtSet, fmtSets, plural } from './util.js';
-import { startWorkout, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank, oddNumbers, holdsLeft } from './workout.js';
+import { startWorkout, startPast, isPast, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank, oddNumbers, holdsLeft } from './workout.js';
 import { openPicker } from './exercises.js';
 import { shareText, shareImage, workoutText } from './share.js';
 import { coach, etaText } from './coach.js';
@@ -159,8 +159,8 @@ function exCard(w, we, ei, live, odd) {
       <div class="srow shead" style="--n:${fields.length}"><span>SET</span><span>PREVIOUS</span>${fields.map((f) => `<span>${FIELDS[f].head}</span>`).join('')}<span>${live ? '✓' : ''}</span></div>
       ${rows}
     </div>
-    ${live && isClockable(ex) ? stopwatch(we, ei) : ''}
-    ${live ? `<div class="row set-btns">${ex.type === 't' && we.sets.some((s) => !s.done) ? `<button class="btn sm timer-btn" data-a="guide-open" data-ei="${ei}" aria-label="Count down ${esc(ex.name)} for me">${icons.play}Timer</button>` : ''}<button class="btn sm grow" data-a="set-add" data-ei="${ei}">+ Add set</button>${we.sets.length > 1 ? `<button class="btn sm" data-a="set-del" data-ei="${ei}">− Set</button>` : ''}</div>` : ''}
+    ${live && !w.len && isClockable(ex) ? stopwatch(we, ei) : ''}
+    ${live ? `<div class="row set-btns">${ex.type === 't' && !w.len && we.sets.some((s) => !s.done) ? `<button class="btn sm timer-btn" data-a="guide-open" data-ei="${ei}" aria-label="Count down ${esc(ex.name)} for me">${icons.play}Timer</button>` : ''}<button class="btn sm grow" data-a="set-add" data-ei="${ei}">+ Add set</button>${we.sets.length > 1 ? `<button class="btn sm" data-a="set-del" data-ei="${ei}">− Set</button>` : ''}</div>` : ''}
   </section>`;
 }
 
@@ -171,30 +171,33 @@ registerView('log', () => {
   if (!w) {
     const last = state.workouts[0];
     return `<div class="empty-box"><div class="empty-ic">${icons.log}</div><h2>No workout open</h2><p>Start an empty workout and add exercises as you go, or begin from one of your routines.</p>
-      <div class="stack"><button class="btn primary big" data-a="start-now">Start an empty workout</button><button class="btn big" data-a="go" data-tab="library" data-lib="routines">Choose a routine</button>${last ? `<button class="btn big" data-a="open-workout" data-id="${last.id}">Open my last workout</button>` : ''}</div></div>`;
+      <div class="stack"><button class="btn primary big" data-a="start-now">Start an empty workout</button><button class="btn big" data-a="go" data-tab="library" data-lib="routines">Choose a routine</button><button class="btn big" data-a="past-open">Log a past workout</button>${last ? `<button class="btn big" data-a="open-workout" data-id="${last.id}">Open my last workout</button>` : ''}</div></div>`;
   }
   const live = !w.end;
+  const past = isPast(w);
   const vol = wVol(w), sets = wSets(w);
-  const meta = [live ? `Started ${fmtTime(w.start)}` : `${fmtDate(w.start, { weekday: true })} · ${fmtTime(w.start)}`];
-  meta.push(live ? `<span class="elapsed">Elapsed <b id="elapsed">${clock((Date.now() - w.start) / 1000)}</b></span>` : mins(w.end - w.start));
+  const meta = [live && !past ? `Started ${fmtTime(w.start)}` : `${fmtDate(w.start, { weekday: true })} · ${fmtTime(w.start)}`];
+  meta.push(past ? mins(w.len) : live ? `<span class="elapsed">Elapsed <b id="elapsed">${clock((Date.now() - w.start) / 1000)}</b></span>` : mins(w.end - w.start));
   meta.push(plural(sets, 'set'));
   if (vol) meta.push(`${num(vol, 0)} lb`);
   // Mostly timed holds (a stretching or yoga session): offer to count them down
   let guide = '';
-  if (live) {
+  if (live && !past) {
     const holds = holdsLeft(w), open = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
     if (holds >= 2 && holds * 2 >= open) guide = `<button class="btn big guide-me" data-a="guide-open">${icons.play}Guide me through ${holds === open ? 'it' : `the ${holds} holds`}</button>`;
   }
   let h = `<section class="whead">
     <input class="wtitle" value="${esc(w.title)}" data-c="w-title" aria-label="Workout name" autocomplete="off" enterkeyhint="done">
     <div class="wmeta">${meta.map((m) => `<span>${m}</span>`).join('')}</div>
-    ${live ? eta(w) : ''}
+    ${past ? `<p class="past-note">Logging a past workout. Add what you did, tick each set, then save it. <button class="link" data-a="past-edit">Change day or time</button></p>` : live ? eta(w) : ''}
     ${live
-    ? `<div class="row"><button class="btn primary grow" data-a="w-finish">Finish workout</button><button class="btn danger-text" data-a="w-discard">Discard</button></div>${guide}`
+    ? `<div class="row"><button class="btn primary grow" data-a="w-finish">${past ? 'Save to History' : 'Finish workout'}</button><button class="btn danger-text" data-a="w-discard">Discard</button></div>${guide}`
     : `<div class="row acts"><button class="btn" data-a="w-share">${icons.share}Share</button><button class="btn" data-a="w-repeat">Repeat</button><button class="btn" data-a="w-routine">Save routine</button><button class="btn" data-a="w-reopen">Reopen</button></div>`}
   </section>`;
-  if (live) {
+  if (live && !past) {
     h += `<div class="restrow"><span class="lbl">REST</span>${[60, 90, 120, 180].map((s) => `<button class="pill" data-a="rest" data-sec="${s}">${clock(s)}</button>`).join('')}</div>`;
+  }
+  if (live) {
     if (w.exercises.length) h += `<p class="hint">Tap a number to change it. Grey numbers are from last time: leave them and tap ✓ to log the same again.</p>`;
   } else {
     h += `<p class="hint">This workout is saved in History. Reopen it to add or change sets.</p>`;
@@ -232,7 +235,7 @@ on('cell', (el) => {
   // For minutes, offer the time since this workout began as a one-tap answer
   const extra = [];
   const since = Math.round((Date.now() - w.start) / 60000);
-  if (f === 'm' && since >= 1) extra.push({ label: `Time since I started: ${since} min`, v: since });
+  if (f === 'm' && since >= 1 && !isPast(w)) extra.push({ label: `Time since I started: ${since} min`, v: since });
   openPad({
     title: `${ex.name} · Set ${si + 1}`, field: f, extra, value: start == null ? null : start / sc,
     onDone: (v) => { s[def.key] = v == null ? null : Math.round(v * sc * 100) / 100; delete s.sure; saveWorkout(w); render(); },
@@ -249,7 +252,7 @@ on('set-done', (el) => {
   s.done = true;
   saveWorkout(w);
   primeAudio();
-  startRest(ex.cat === 'y' ? state.settings.restYoga : state.settings.rest);
+  if (!isPast(w)) startRest(ex.cat === 'y' ? state.settings.restYoga : state.settings.rest);
   render();
   // a number far out of line with the usual is outlined, with a heads-up
   const o = oddNumbers(w).find((x) => x.ei === +el.dataset.ei && x.si === +el.dataset.si);
@@ -490,7 +493,8 @@ export async function finishWorkout() {
   }
   for (const e of w.exercises) e.sets = e.sets.filter((s) => s.done);
   w.exercises = w.exercises.filter((e) => e.sets.length);
-  w.end = Date.now();
+  w.end = w.len != null ? w.start + w.len : Date.now(); // a past workout keeps the day and length it was given
+  delete w.len;
   ui.rest = null;
   saveWorkout(w);
   render();
@@ -509,6 +513,51 @@ export async function finishWorkout() {
 }
 on('w-finish', finishWorkout);
 
+// ── Logging a workout after the fact ──
+const p2 = (n) => String(n).padStart(2, '0');
+const dayStr = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
+const timeStr = (ts) => { const d = new Date(ts); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function pastSheet(w) {
+  const done = state.workouts.filter((x) => x.end).slice(0, 15);
+  // Defaults: yesterday, at the time you usually start, for as long as you usually take
+  const usual = done.length ? done[0].start : new Date().setHours(7, 0, 0, 0);
+  const lens = done.map((x) => x.end - x.start).sort((a, b) => a - b);
+  const len = w ? w.len : lens.length ? Math.min(120, Math.max(10, Math.round(lens[lens.length >> 1] / 300000) * 5)) * 60000 : 45 * 60000;
+  const at = w ? w.start : (() => { const d = new Date(Date.now() - 864e5); const u = new Date(usual); d.setHours(u.getHours(), u.getMinutes(), 0, 0); return d.getTime(); })();
+  openSheet({
+    cls: 'dialog',
+    html: `<h3>${w ? 'Change day or time' : 'Log a past workout'}</h3>
+      <p class="muted small">For a workout you did but didn't log. It is saved on the day you pick.</p>
+      <form data-s="past" class="stack">
+        <div class="row past-when"><label class="fld"><span>Day</span><input type="date" name="day" value="${dayStr(at)}" max="${dayStr(Date.now())}" required></label>
+        <label class="fld"><span>Started at</span><input type="time" name="time" value="${timeStr(at)}" required></label></div>
+        <label class="fld"><span>How long (minutes)</span><input type="number" name="len" inputmode="numeric" min="1" max="600" value="${Math.round(len / 60000)}" required></label>
+        ${w ? '' : '<label class="fld"><span>Name</span><input name="title" placeholder="Name it (optional)" autocomplete="off"></label>'}
+        <div class="row end"><button type="button" class="btn" data-a="sheet-close">Cancel</button><button class="btn primary">${w ? 'Save' : 'Next: add exercises'}</button></div>
+      </form>`,
+  });
+}
+on('past-open', () => { if (activeWorkout()) { toast('Finish your workout in progress first'); return; } pastSheet(null); });
+on('past-edit', () => { const w = current(); if (isPast(w)) pastSheet(w); });
+onSubmit('past', (form) => {
+  const [y, mo, d] = form.day.value.split('-').map(Number);
+  const [h, mi] = form.time.value.split(':').map(Number);
+  const start = new Date(y, mo - 1, d, h, mi).getTime();
+  const len = Math.round(Math.min(600, Math.max(1, +form.len.value || 0))) * 60000;
+  if (!y || isNaN(start)) { toast('Pick a day and a time'); return; }
+  if (start + len > Date.now()) { toast("That's still to come. Pick a time that has already ended."); return; }
+  const w = current();
+  closeSheet();
+  if (isPast(w)) {
+    w.start = start; w.len = len;
+    state.workouts.sort((a, b) => b.start - a.start);
+    saveWorkout(w); render();
+    toast(`Moved to ${fmtDate(start, { weekday: true })}`);
+    return;
+  }
+  startPast({ title: form.title.value, start, len });
+});
+
 on('w-discard', async () => {
   const w = current();
   const n = wSets(w);
@@ -523,6 +572,9 @@ on('w-discard', async () => {
 on('w-reopen', () => {
   const w = current(), act = activeWorkout();
   if (act && act.id !== w.id) { toast('Finish your workout in progress first'); return; }
+  // Reopened hours or days later (to add something forgotten): keep its day and length, as a past workout.
+  // Reopened soon after finishing: the clock carries on as before.
+  if (Date.now() - w.end > 3 * 3600e3) w.len = w.end - w.start;
   w.end = null;
   saveWorkout(w); render();
 });

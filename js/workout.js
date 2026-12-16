@@ -26,6 +26,18 @@ function freshSets(ex, w) {
   return [blank()];
 }
 
+// A workout being logged after the fact: it has a fixed length (w.len, ms) instead of a running clock.
+// Finish saves it as start + len. No rest timer, no stopwatch, nothing published as "working out now".
+export const isPast = (w) => !!w && !w.end && w.len != null;
+export function startPast({ title, start, len }) {
+  if (activeWorkout()) { ui.openId = activeWorkout().id; go('log'); toast('Finish your workout in progress first'); return null; }
+  const w = { id: uid(), title: (title || '').trim() || `Workout — ${fmtDate(start)}`, notes: '', start, end: null, len, exercises: [] };
+  saveWorkout(w);
+  ui.openId = w.id;
+  go('log');
+  return w;
+}
+
 export function startWorkout({ title, from } = {}) {
   const act = activeWorkout();
   if (act) {

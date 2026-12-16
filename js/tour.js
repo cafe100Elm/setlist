@@ -18,7 +18,8 @@ const STEPS = [
   {
     title: 'Start a workout',
     body: ['Three ways to begin: an empty workout, one of your routines, or today\'s item from a plan.', 'Inside a workout, tap + Add exercise and search by name, muscle or equipment. Your most-used exercises come first. Tick as many as you want, then add them all with one button.',
-      'To change the order, tap ··· on any exercise: the workout folds into a list of names. Drag the six dots to move one, ✕ takes one out, and Done brings the full workout back.'],
+      'To change the order, tap ··· on any exercise: the workout folds into a list of names. Drag the six dots to move one, ✕ takes one out, and Done brings the full workout back.',
+      'Forgot to log one? "Log a past workout" (on Home and in History) asks for the day, start time and length, then you add exercises as usual and it is saved on that day.'],
     go: { tab: 'home', label: 'Go to Home' },
     art: () => `<div class="card start"><h2>Start a workout</h2><div class="row"><span class="t-input">Name it (optional)</span><span class="btn primary">Start →</span></div>
       <div class="tiles"><span class="tile"><b>Upper</b><small>8 exercises · ≈ 31 min</small></span><span class="tile"><b>Legs</b><small>7 exercises · ≈ 27 min</small></span></div></div>`,

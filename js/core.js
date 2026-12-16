@@ -82,6 +82,8 @@ const TITLES = {
 };
 
 const cloudBtn = () => !!ui.friendsDot; // the Friends button shows only where sign-in is set up
+// The running clock of the workout in progress; a past one being logged shows its day instead
+const liveTime = (w) => (w.len != null ? new Date(w.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : clock((Date.now() - w.start) / 1000));
 export function render() {
   // While an exercise is being dragged into place, a redraw would drop it: wait until it lands
   if (ui.dragging) { ui.renderLater = true; return; }
@@ -102,7 +104,7 @@ export function render() {
       ${icons[id]}<span>${label}${id === 'log' && act ? '<i class="live-dot" aria-label="workout in progress"></i>' : ''}</span>
     </button>`).join('');
   const showPill = act && ui.tab !== 'home' && !(ui.tab === 'log' && (!ui.openId || ui.openId === act.id));
-  $('#livepill').innerHTML = showPill ? `<button class="pill-live" data-a="resume"><b>LIVE</b><span id="pill-time">${clock((Date.now() - act.start) / 1000)}</span><span class="pill-name">${esc(act.title)}</span></button>` : '';
+  $('#livepill').innerHTML = showPill ? `<button class="pill-live" data-a="resume"><b>${act.len != null ? 'PAST' : 'LIVE'}</b><span id="pill-time">${liveTime(act)}</span><span class="pill-name">${esc(act.title)}</span></button>` : '';
   syncWake();
   tick();
 }
@@ -305,7 +307,7 @@ export function tick() {
   document.body.classList.toggle('resting', !!ui.rest);
   const act = activeWorkout();
   if (act) {
-    const txt = clock((Date.now() - act.start) / 1000);
+    const txt = liveTime(act);
     for (const id of ['elapsed', 'pill-time', 'resume-time']) { const e = document.getElementById(id); if (e) e.textContent = txt; }
   }
 }
