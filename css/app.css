@@ -664,7 +664,7 @@ details.next summary { font-size: 12px; font-weight: 800; letter-spacing: .1em; 
 @media (max-height: 520px) { .g-ring { --ring: min(40vw, 34vh); } .g-cue, .g-more { display: none; } .g-play { width: 60px; height: 60px; } }
 
 /* ── Body map (js/bodymap.js) ──
-   One blue scale, light to dark (never red against green: Jeremy is red-green colour blind).
+   One blue scale, light to dark (never red against green, so it reads the same with red-green colour blindness).
    Chosen muscles in "Build a workout" are orange with a thick outline. */
 :root { --bm-body: #e9e4d8; --bm0: #d6cfbf; --bm1: #aecbf3; --bm2: #6fa0e6; --bm3: #4d86d6; --bm4: #1f4c9e; }
 [data-theme="dark"] { --bm-body: #2a2e35; --bm0: #3b414b; --bm1: #2b5899; --bm2: #4581d6; --bm3: #85b5f2; --bm4: #cfe4ff; }

@@ -8,3 +8,6 @@ setlist-backup-*.json
 *-debug.log
 .DS_Store
 .claude/
+
+# Working notes: kept on this Mac only
+CLAUDE.md

@@ -5,6 +5,8 @@
 // To run (needs Java for the pretend database; see CLAUDE.md → "Testing following"):
 //   cd firebase && npx -y firebase-tools@latest emulators:start --only auth,firestore --project demo-setlist
 //   node firebase/test/rules-test.mjs        (in a second terminal; wipes the pretend database first)
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
 const FS = 'http://127.0.0.1:8080/v1/projects/demo-setlist/databases/(default)/documents';
 const val = (v) => v === null ? { nullValue: null } : typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : Array.isArray(v) ? { arrayValue: { values: v.map(val) } } : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, val(x)])) } };
@@ -29,6 +31,20 @@ const yes = (l, p) => expect(l, p, true), no = (l, p) => expect(l, p, false);
 
 await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-setlist/databases/(default)/documents', { method: 'DELETE' });
 await set('admin', 'config/access', { emails: ['owner@example.com'] });
+// The widget rule recognises one real account by a fingerprint of its id. Here the pretend cloud is given the
+// same rules with a made-up owner's fingerprint in its place (this also sets it up for serve.mjs).
+const WID = 'made-up-widget-owner-2';
+const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+const print = /(toBase64\(\) == ')[^']+'/g;
+if ((rules.match(print) || []).length !== 1) throw new Error('expected exactly one fingerprint in the rules');
+const mark = createHash('sha256').update(WID).digest('base64');
+// The rules engine writes + and / as - and _, so a fingerprint must have neither to read the same in the app.
+for (const m of [mark, rules.match(print)[0].split("'")[1]]) if (/[+/]/.test(m)) throw new Error('fingerprint contains + or /: the rule would never match');
+const swapped = rules.replace(print, (all, start) => start + mark + "'");
+const put = await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-setlist:securityRules', { method: 'PUT', body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content: swapped }] } }) });
+if (!put.ok) throw new Error('could not load the rules: ' + await put.text());
+await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-setlist/accounts', { method: 'DELETE' });
+await fetch(`${AUTH}/projects/demo-setlist/accounts`, { method: 'POST', headers: H('admin'), body: JSON.stringify({ localId: WID, email: 'owner@example.com', emailVerified: true }) });
 const owner = await who('owner1', 'owner@example.com'), sam = await who('sam1', 'sam@example.com'), eve = await who('eve1', 'eve@example.com'), unv = await who('unv1', 'unv@example.com', false);
 const O = owner.uid, S = sam.uid, E = eve.uid;
 const now = Date.now();
@@ -119,5 +135,27 @@ await yes('withdraw own request', del(sam, `users/${O}/followers/${S}`));
 await no('signed out: feed', fetch(`${FS}/users/${O}/feed/w1`).then(ok));
 await no('signed out: name card', fetch(`${FS}/profiles/${S}`).then(ok));
 await no('signed out: code', fetch(`${FS}/codes/ABC234`).then(ok));
+// The widget's weekly totals: public to read, one writer, one short text field, and nothing beside it.
+const W = 'widgetStats/main';
+const anon = (path, opt) => fetch(`${FS}/${path}`, opt).then(ok);
+if (O !== WID) { fail++; console.log('FAIL: the made-up owner did not get the widget id'); }
+await yes('widget: owner writes', set(owner, W, { payload: '{"unit":"lb"}' }));
+await yes('widget: owner updates', set(owner, W, { payload: '{"unit":"lb","weeks":[]}' }));
+await yes('widget: signed out can read', anon(W));
+await yes('widget: anyone signed in can read', get(eve, W));
+await no('widget: signed out cannot write', anon(W, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: fields({ payload: 'x' }) }) }));
+await no('widget: signed out cannot delete', anon(W, { method: 'DELETE' }));
+await no('widget: another member cannot write', set(sam, W, { payload: 'x' }));
+await no('widget: another member cannot delete', del(sam, W));
+await set('admin', 'config/access', { emails: ['owner@example.com', 'eve@example.com'] });
+await no('widget: someone else on the owner list cannot write', set(eve, W, { payload: 'x' }));
+await no('widget: extra field', set(owner, W, { payload: 'x', name: 'Owner' }));
+await no('widget: not text', set(owner, W, { payload: 5 }));
+await no('widget: too long', set(owner, W, { payload: 'x'.repeat(4001) }));
+await no('widget: no other document, write', set(owner, 'widgetStats/other', { payload: 'x' }));
+await no('widget: no other document, read', anon('widgetStats/other'));
+await no('widget: cannot be listed', anon('widgetStats'));
+await no('widget: signed out still cannot read a log', anon(`users/${O}/workouts/w1`));
+await no('widget: signed out still cannot read the invite list', anon('config/access'));
 console.log(`${pass} checks passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

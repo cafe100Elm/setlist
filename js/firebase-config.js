@@ -8,6 +8,9 @@ export default {
   storageBucket: 'setlist-log-sync.firebasestorage.app',
   messagingSenderId: '970940007536',
   appId: '1:970940007536:web:b9ec1a0fae71982bf520b5',
+  // The one account whose weekly totals are published for a home-screen widget (js/widget.js), as a one-way
+  // fingerprint (SHA-256) of its id: enough to recognise the account, but the id can't be worked out from it.
+  widgetOwner: 'o0xJlgs1e3qIllmHBXhHa7v0d5BV7j7uS3SjqsqMEqc=',
   // Google's public id for this app's sign-in, and the app addresses Google may send a person back to
   // after they sign in on Google's own page. Each address must also be listed on that id in the Google
   // Cloud console (Credentials → the Web client → Authorized redirect URIs), or Google shows an error.

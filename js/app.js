@@ -12,6 +12,7 @@ import './guide.js';
 import { showImportResult, refreshSettings } from './settings.js';
 import { initSync, onSyncStatus, onSyncData } from './sync.js';
 import { initFriends, refreshFriends } from './friends.js';
+import { initWidget } from './widget.js';
 import * as io from './io.js';
 import * as stats from './stats.js';
 
@@ -37,6 +38,8 @@ onSyncStatus(refreshFriends);
 initSync();
 // Following friends (only does anything once signed in). An invite link (…?f=CODE) opens the Friends screen.
 initFriends();
+// Weekly totals for the owner's home-screen widget (does nothing for anyone else).
+initWidget();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Offline mode unavailable', e));

@@ -10,7 +10,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
-  if (p === '/js/firebase-config.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' }); res.end("export default { apiKey: 'demo', authDomain: 'demo-setlist.firebaseapp.com', projectId: 'demo-setlist', emulator: true };\n"); return; }
+  if (p === '/js/firebase-config.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' }); res.end("export default { apiKey: 'demo', authDomain: 'demo-setlist.firebaseapp.com', projectId: 'demo-setlist', emulator: true, widgetOwner: 'DYKyGleIkLC0VlNiatcRY251RDzIuCpNuzOPHDgC6Q8=' };\n"); return; }
   if (p === '/sw.js') { res.writeHead(404); res.end(); return; } // no offline helper in tests: always fresh files
   const f = path.join(root, p);
   if (!f.startsWith(root) || p.includes('/reference/')) { res.writeHead(403); res.end(); return; }

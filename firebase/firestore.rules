@@ -92,6 +92,18 @@ service cloud.firestore {
         && request.resource.data.ch.get(request.auth.uid, 'x') is string
         && request.resource.data.ch.get(request.auth.uid, 'x').size() <= 40;
     }
+    // Weekly totals for the owner's home-screen widget, which can't sign in. This
+    // one document is public to read. Only the owner's own account can write it
+    // (recognised by a one-way fingerprint of its id, so the id itself is not in
+    // this public file), and it can only ever hold one short piece of text.
+    // See js/widget.js.
+    match /widgetStats/main {
+      allow get: if true;
+      allow create, update: if signedIn()
+        && hashing.sha256(request.auth.uid).toBase64() == 'o0xJlgs1e3qIllmHBXhHa7v0d5BV7j7uS3SjqsqMEqc='
+        && request.resource.data.keys().hasOnly(['payload'])
+        && shortText(request.resource.data.payload, 4000);
+    }
     // Everything else, including config/access, is closed to the app.
   }
 }

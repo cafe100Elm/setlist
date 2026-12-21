@@ -3,7 +3,7 @@
 //   • Build a workout: tap groups (or Upper body / Lower body / Core) to list
 //     the exercises that work them, tick some, and start.
 // Shading is one blue scale, light to dark, with a key and numbers beside it:
-// Jeremy is red-green colour blind, so nothing here relies on red against green.
+// Nothing here relies on red against green, so it works with red-green colour blindness.
 // Chosen groups in "Build" are orange with a thick outline (blue and orange stay
 // distinct for red-green colour blindness).
 import { state, getEx, exOf, allExercises, saveRoutine, uid } from './store.js';
