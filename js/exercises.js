@@ -1,5 +1,5 @@
 // The exercise picker, the exercise detail pop-up, and the custom exercise form.
-import { state, uid, getEx, findExByName, allExercises, saveCustom, activeWorkout } from './store.js';
+import { state, uid, getEx, findExByName, allExercises, saveCustom, deleteCustom, originalEx, EDITABLE, activeWorkout } from './store.js';
 import { ui, on, onInput, onChange, onSubmit, openSheet, closeSheet, render, go, toast, confirmBox, badge, catIcon, icons } from './core.js';
 import { CATS, CAT_ORDER, TYPES, norm } from './lib.js';
 import { exSummary, progress, sessions } from './stats.js';
@@ -114,7 +114,9 @@ export function openCustomForm({ ex = null, name = '', onSave } = {}) {
         <label class="fld"><span>Muscle group <i>optional</i></span><input name="muscle" value="${esc(v.muscle || '')}" placeholder="e.g. Shoulders" autocomplete="off"></label>
         <label class="fld"><span>Equipment <i>optional</i></span><input name="equip" value="${esc(v.equip || '')}" placeholder="e.g. Barbell" autocomplete="off"></label>
         <label class="fld"><span>Instructions <i>optional</i></span><textarea name="cue" rows="2" placeholder="A form cue to remember">${esc(v.cue || '')}</textarea></label>
+        ${ex && ex.builtin ? '<p class="hint">This is a built-in exercise. Your changes are for your app only: everyone else keeps the original. All your logged sets stay.</p>' : ''}
         <button class="btn primary big">${ex ? 'Save changes' : 'Save custom exercise'}</button>
+        ${ex && ex.edited ? `<button type="button" class="btn big" data-a="ex-reset" data-id="${esc(ex.id)}">Reset to original</button>` : ''}
       </form>`,
     onClose: () => { F = null; },
   });
@@ -127,12 +129,24 @@ onSubmit('custom', (form) => {
   if (clash && (!F.ex || clash !== F.ex.id)) {
     const old = getEx(clash);
     // Re-creating one that was removed earlier brings the old one back, history and all
-    if (old.archived && !F.ex) { F.ex = old; old.archived = false; } else { toast('An exercise with that name already exists'); return; }
+    if (old.archived && !F.ex) { F.ex = old; old.archived = false; }
+    else { toast(norm(old.name) === norm(name) ? 'An exercise with that name already exists' : `That's another name for “${old.name}”, already in the library`); return; }
   }
-  const ex = F.ex || { id: 'c-' + uid(), created: Date.now() };
-  Object.assign(ex, { name, cat: form.cat.value, type: form.type.value, muscle: form.muscle.value.trim(), equip: form.equip.value.trim(), cue: form.cue.value.trim() });
+  const vals = { name, cat: form.cat.value, type: form.type.value, muscle: form.muscle.value.trim(), equip: form.equip.value.trim(), cue: form.cue.value.trim() };
   const cb = F.onSave;
-  saveCustom(ex);
+  let ex = F.ex;
+  if (ex && ex.builtin) {
+    // Kept as this person's own edit; the built-in itself never changes
+    const orig = originalEx(ex.id), mine = state.custom.find((c) => c.id === ex.id);
+    if (EDITABLE.some((f) => vals[f] !== orig[f])) {
+      const rec = mine || { id: ex.id, created: Date.now() };
+      delete rec.archived;
+      saveCustom(Object.assign(rec, vals));
+    } else if (mine) deleteCustom(ex.id); // typed back to how it was
+  } else {
+    ex = ex || { id: 'c-' + uid(), created: Date.now() };
+    saveCustom(Object.assign(ex, vals));
+  }
   closeSheet();
   toast('Exercise saved');
   if (cb) cb(ex); else render();
@@ -168,8 +182,8 @@ export function openExercise(id) {
   openSheet({
     cls: 'tall',
     html: `
-      <div class="sheet-top"><div class="sheet-head"><h3>${esc(ex.name)}</h3><button class="btn sm" data-a="sheet-close">Close</button></div>
-        <div class="ex-sub">${badge(ex.cat)}<span>${esc([ex.muscle, ex.equip].filter(Boolean).join(' · '))}</span>${ex.builtin ? '' : '<span class="tag">Custom</span>'}</div></div>
+      <div class="sheet-top"><div class="sheet-head"><h3>${esc(ex.name)}</h3><span class="head-acts"><button class="btn sm" data-a="custom-edit" data-id="${esc(id)}">Edit</button><button class="btn sm" data-a="sheet-close">Close</button></span></div>
+        <div class="ex-sub">${badge(ex.cat)}<span>${esc([ex.muscle, ex.equip].filter(Boolean).join(' · '))}</span>${ex.builtin ? (ex.edited ? '<span class="tag">Edited</span>' : '') : '<span class="tag">Custom</span>'}</div></div>
       <div class="sheet-scroll">
         ${ex.cue ? `<p class="cue">${esc(ex.cue)}</p>` : ''}
         <div class="figs${figs.length > 3 ? ' four' : ''}">${figs.map(([l, v]) => `<div><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
@@ -179,7 +193,7 @@ export function openExercise(id) {
         ${ss.length ? `<ul class="hist-mini">${ss.map((s) => `<li><div><b>${esc(s.w.title)}</b><span>${fmtDate(s.at, { year: true })}</span></div><p>${esc(fmtSets(s.sets))}</p>${s.we.note ? `<p class="hist-note">${esc(s.we.note)}</p>` : ''}</li>`).join('')}</ul>` : '<p class="empty">Not logged yet. It will show up here after your first set.</p>'}
         <div class="stack">
           ${act ? `<button class="btn primary big" data-a="ex-add-live" data-id="${esc(id)}">Add to workout in progress</button>` : ''}
-          ${ex.builtin ? '' : `<div class="row"><button class="btn grow" data-a="custom-edit" data-id="${esc(id)}">Edit</button><button class="btn grow danger-text" data-a="custom-del" data-id="${esc(id)}">Remove from library</button></div>`}
+          ${ex.builtin ? '' : `<button class="btn danger-text" data-a="custom-del" data-id="${esc(id)}">Remove from library</button>`}
         </div>
       </div>`,
   });
@@ -196,6 +210,20 @@ on('ex-add-live', (el) => {
   toast('Added to your workout');
 });
 on('custom-edit', (el) => { const ex = getEx(el.dataset.id); closeSheet(); openCustomForm({ ex, onSave: () => { render(); openExercise(ex.id); } }); });
+on('ex-reset', async (el) => {
+  const o = originalEx(el.dataset.id);
+  const ok = await confirmBox({
+    title: 'Reset to original?',
+    body: `It goes back to “${o.name}”: ${[CATS[o.cat].name, TYPES[o.type].name, o.muscle, o.equip].filter(Boolean).join(' · ')}. All your logged sets stay.`,
+    ok: 'Reset',
+  });
+  if (!ok) return;
+  deleteCustom(o.id);
+  closeSheet();
+  render();
+  openExercise(o.id);
+  toast('Back to the original');
+});
 on('custom-del', async (el) => {
   const ex = getEx(el.dataset.id);
   const n = sessions(ex.id).length;

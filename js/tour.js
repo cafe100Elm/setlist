@@ -34,7 +34,8 @@ const STEPS = [
   {
     title: 'Last time, your best, and a note',
     body: ['Under each exercise name is a strip with what you did last time and your best set. The little bars are your top weight in each recent workout, newest on the right, with the first and latest weights beside them. Tap the strip or the name for the full history.',
-      'The page icon at the top right keeps a note for that exercise, like a seat setting. Next time it comes back as "Last note". Followers never see notes.'],
+      'The page icon at the top right keeps a note for that exercise, like a seat setting. Next time it comes back as "Last note". Followers never see notes.',
+      'Something labelled wrong? Tap the exercise name, then Edit. It works for built-in exercises too, changes only your own app, and can be reset.'],
     art: () => `<div class="card ex"><div class="ex-head"><span class="ex-name">Leg Press</span><span class="ex-acts"><span class="icon-btn sm on">${icons.note}</span></span></div>
       <span class="ex-note"><b>Note</b><span>Seat on 4. Felt strong.</span></span>
       <span class="ex-hist"><span><b>Last</b> Nov 25: 115×12 · 115×12</span><span><b>Best</b> 120×12 (Nov 27)</span><span class="trend"><small>Top weight, last 8 workouts</small>${spark([100, 105, 105, 110, 110, 115, 115, 120])}<small class="span">100 → 120 lb</small></span></span></div>`,

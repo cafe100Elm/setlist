@@ -748,3 +748,6 @@ i.bm-l0, span.bm-l0 { background: var(--bm0); }
 .past-link { display: block; margin-top: 4px; font-size: 14px; }
 .past-btn { width: 100%; }
 .past-btn svg { width: 18px; height: 18px; }
+
+/* Exercise details: Edit beside Close */
+.head-acts { display: flex; gap: 8px; flex: none; }

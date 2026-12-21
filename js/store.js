@@ -90,25 +90,41 @@ let nameMap = new Map();
 // shown; nothing in the log is changed. Happens when a built-in is added to the app
 // after someone made (or imported) that exercise themselves.
 let shadowed = new Set();
+// A person can edit a built-in exercise for themselves. The edit is kept in
+// state.custom under the built-in's own id, so it syncs and is backed up like their
+// own exercises, history stays attached, and removing the record is "reset to original".
+const ORIGINAL = new Map(BUILTIN.map((e) => [e.id, e]));
+export const originalEx = (id) => ORIGINAL.get(id);
+export const EDITABLE = ['name', 'cat', 'type', 'muscle', 'equip', 'cue'];
+let library = BUILTIN; // the built-ins with this person's edits applied
 export function reindex() {
   exMap = new Map();
   nameMap = new Map();
   shadowed = new Set();
-  for (const e of BUILTIN) {
-    exMap.set(e.id, e);
-    nameMap.set(norm(e.name), e.id);
-    for (const a of e.aka) nameMap.set(norm(a), e.id);
-  }
+  const edits = new Map(state.custom.filter((e) => ORIGINAL.has(e.id) && !e.archived).map((e) => [e.id, e]));
+  library = BUILTIN.map((e) => {
+    const mine = edits.get(e.id);
+    if (!mine) return e;
+    const out = { ...e, edited: true, aka: [...e.aka, e.name] }; // the original name still finds it (search, imports)
+    for (const f of EDITABLE) if (mine[f] !== undefined) out[f] = mine[f];
+    return out;
+  });
+  for (const e of library) { exMap.set(e.id, e); for (const a of e.aka) nameMap.set(norm(a), e.id); }
+  for (const e of library) nameMap.set(norm(e.name), e.id);
   for (const e of state.custom) {
+    if (ORIGINAL.has(e.id)) continue;
     exMap.set(e.id, e);
     const k = norm(e.name), taken = nameMap.get(k);
-    if (taken === undefined) nameMap.set(k, e.id);
-    else if (!e.archived && (exMap.get(taken) || {}).builtin) { shadowed.add(taken); nameMap.set(k, e.id); }
+    if (taken === undefined) { nameMap.set(k, e.id); continue; }
+    const other = exMap.get(taken) || {};
+    if (e.archived || !other.builtin) continue;
+    nameMap.set(k, e.id);
+    if (!other.edited) shadowed.add(taken); // one they edited themselves is never hidden
   }
 }
 export const getEx = (id) => exMap.get(id);
 export const findExByName = (name) => nameMap.get(norm(name));
-export const allExercises = () => [...BUILTIN.filter((e) => !shadowed.has(e.id)), ...state.custom.filter((c) => !c.archived)];
+export const allExercises = () => [...library.filter((e) => !shadowed.has(e.id)), ...state.custom.filter((c) => !c.archived && !ORIGINAL.has(c.id))];
 
 // The library entry for an exercise inside a workout, with a sensible stand-in
 // if the library entry has since been removed.
@@ -165,6 +181,14 @@ export function saveCustom(c) {
   touch();
   changed('custom', c.id);
   return safe(run(['custom'], 'readwrite', (t) => t.objectStore('custom').put(c)));
+}
+// Only used to undo edits to a built-in. A person's own exercises are archived instead, so old workouts keep them.
+export function deleteCustom(id) {
+  state.custom = state.custom.filter((c) => c.id !== id);
+  reindex();
+  touch();
+  changed('custom', id, true);
+  return safe(run(['custom'], 'readwrite', (t) => t.objectStore('custom').delete(id)));
 }
 export function saveSettings() {
   changed('settings');

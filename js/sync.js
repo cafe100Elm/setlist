@@ -21,7 +21,7 @@
 //  - Who may sync: people who have been let in (firebase/firestore.rules). Someone
 //    who signs in before that waits ("waiting"): they can ask to follow a friend
 //    (js/social.js), and sync starts by itself the moment a friend accepts.
-import { state, DEFAULTS, onLocalChange, putRaw, dropRaw, afterSync, saveSync, saveSettings, getEx } from './store.js';
+import { state, DEFAULTS, onLocalChange, putRaw, dropRaw, afterSync, saveSync, saveSettings, getEx, originalEx } from './store.js';
 import { norm } from './lib.js';
 import * as cloud from './cloud.js';
 import { isIOS } from './util.js';
@@ -106,7 +106,7 @@ function localChange(list, id, del) {
 const twinKey = {
   workouts: (w) => norm(w.title) + '|' + Math.floor((w.start || 0) / 60000),
   routines: (r) => norm(r.name) + '|' + (r.exercises || []).map((e) => norm(e.name || (getEx(e.exId) || {}).name || e.exId)).join(','),
-  custom: (c) => norm(c.name),
+  custom: (c) => (originalEx(c.id) ? 'edit|' + c.id : norm(c.name)), // an edited built-in is never a twin of someone's own exercise
 };
 const resolve = (id, alias) => { let n = 0; while (alias[id] && n++ < 20) id = alias[id]; return id; };
 // Point every workout and routine that used one exercise id at another.

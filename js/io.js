@@ -1,7 +1,7 @@
 // Bringing workouts in (backup file, Health Dashboard export, Hevy CSV) and
 // sending them out (backup file, spreadsheet). Imports only ever add: a workout
 // already in the log (same title and start minute) is skipped.
-import { state, uid, findExByName, getEx, exOf, bulkAdd } from './store.js';
+import { state, uid, findExByName, getEx, exOf, originalEx, bulkAdd } from './store.js';
 import { guessMuscle, guessEquip, guessCat, norm } from './lib.js';
 
 const KG = 2.2046226218, KM = 0.6213711922;
@@ -115,7 +115,7 @@ async function commit(kind, workouts, routines, resolver, counts) {
   return {
     kind, ...summarize(fresh),
     inFile: workouts.length, dupes: workouts.length - fresh.length,
-    newExercises: resolver.newCustom.length, routines: newRoutines.length,
+    newExercises: resolver.newCustom.filter((c) => !originalEx(c.id)).length, routines: newRoutines.length,
     totalWorkouts: state.workouts.length, ...counts,
   };
 }
@@ -226,6 +226,7 @@ export async function importBackup(data) {
   const res = new Resolver();
   const remap = new Map();
   for (const c of data.custom || []) {
+    if (originalEx(c.id)) { if (!state.custom.some((x) => x.id === c.id)) res.newCustom.push({ ...c }); continue; } // their edit of a built-in
     if (getEx(c.id)) continue;
     const same = findExByName(c.name);
     if (same) remap.set(c.id, same);
