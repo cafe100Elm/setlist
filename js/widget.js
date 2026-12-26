@@ -12,7 +12,7 @@
 // is behind can't put up old totals. Nothing is written while a workout is in
 // progress (apart from that first write), so it doesn't follow a workout set by set.
 import cfg from './firebase-config.js';
-import { state, onLocalChange, activeWorkout } from './store.js';
+import { state, exOf, onLocalChange, activeWorkout } from './store.js';
 import { syncUser, syncInfo, onSyncStatus, onSyncData } from './sync.js';
 import * as cloud from './cloud.js';
 import { wVol, wSets } from './stats.js';
@@ -25,9 +25,11 @@ const WEEKS = 8; // this week and the seven before it
 export function widgetStats(now = Date.now()) {
   const monday = startOfWeek(now);
   const weeks = [];
-  for (let i = WEEKS - 1; i >= 0; i--) weeks.push({ start: dayKey(addDays(monday, -7 * i)), volume: 0 });
+  for (let i = WEEKS - 1; i >= 0; i--) weeks.push({ start: dayKey(addDays(monday, -7 * i)), volume: 0, workouts: 0 });
   const byStart = new Map(weeks.map((x) => [x.start, x]));
-  const thisWeek = { volume: 0, sets: 0, workouts: 0, byDay: [0, 0, 0, 0, 0, 0, 0] };
+  const none = () => [0, 0, 0, 0, 0, 0, 0];
+  // cardio and yoga are minutes, from the time logged on each finished set
+  const thisWeek = { volume: 0, sets: 0, workouts: 0, cardio: 0, yoga: 0, byDay: none(), workoutsByDay: none(), cardioByDay: none(), yogaByDay: none() };
   for (const w of state.workouts) {
     const start = dayKey(startOfWeek(w.start));
     const week = byStart.get(start);
@@ -35,15 +37,27 @@ export function widgetStats(now = Date.now()) {
     if (!sets) continue;
     const vol = wVol(w);
     week.volume += vol;
+    week.workouts++;
     if (start !== dayKey(monday)) continue;
     thisWeek.volume += vol;
     thisWeek.sets += sets;
     thisWeek.workouts++;
-    thisWeek.byDay[(new Date(w.start).getDay() + 6) % 7] += vol;
+    const day = (new Date(w.start).getDay() + 6) % 7;
+    thisWeek.byDay[day] += vol;
+    thisWeek.workoutsByDay[day]++;
+    for (const we of w.exercises) {
+      const cat = exOf(we).cat, list = cat === 'c' ? thisWeek.cardioByDay : cat === 'y' ? thisWeek.yogaByDay : null;
+      if (list) for (const s of we.sets) if (s.done && s.t) list[day] += s.t; // seconds
+    }
   }
   for (const x of weeks) x.volume = Math.round(x.volume);
   thisWeek.volume = Math.round(thisWeek.volume);
   thisWeek.byDay = thisWeek.byDay.map(Math.round);
+  for (const k of ['cardio', 'yoga']) {
+    const list = thisWeek[k + 'ByDay'];
+    thisWeek[k] = Math.round(list.reduce((a, b) => a + b, 0) / 60);
+    thisWeek[k + 'ByDay'] = list.map((sec) => (sec ? Math.max(1, Math.round(sec / 60)) : 0));
+  }
   return { unit: 'lb', thisWeek, weeks };
 }
 
