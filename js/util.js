@@ -66,6 +66,22 @@ export const fmtSet = (s) => {
 };
 export const fmtSets = (sets) => (sets.length ? sets.map(fmtSet).join(' · ') : '–');
 
+// The other way round: a friend's published sets ("135×10 · 145×8") back into numbers.
+export const parseSets = (text) => {
+  text = typeof text === 'string' ? text.slice(0, 160) : '';
+  if (!text) return [];
+  const parts = text.split(' · ');
+  if (text.length === 160 && parts.length > 1) parts.pop(); // published text stops at 160 characters, so the last set may be cut short
+  const n = (m) => { const v = m ? parseFloat(m[1].replace(/,/g, '')) : NaN; return Number.isFinite(v) ? v : undefined; };
+  return parts.map((p) => {
+    const c = p.match(/(?:^|\s)(?:(\d+):)?(\d+):(\d\d)$/);
+    return {
+      done: true, w: n(p.match(/([\d.,]+)(?:×|lb)/)), r: n(p.match(/×([\d.,]+)/)), d: n(p.match(/([\d.,]+)mi/)),
+      t: c ? (+c[1] || 0) * 3600 + +c[2] * 60 + +c[3] : undefined,
+    };
+  });
+};
+
 export const plural = (n, word, many) => `${num(n, 0)} ${n === 1 ? word : (many || word + 's')}`;
 
 export const isAndroid = () => /Android/.test(navigator.userAgent);

@@ -144,6 +144,11 @@ export async function write(uid, items) {
 // A path is written like 'users/abc/followers/def'.
 const ref = (path) => fs.doc(db, ...path.split('/'));
 export async function getOne(path) { const s = await fs.getDoc(ref(path)); return s.exists() ? s.data() : null; }
+// Read a list once, newest first by `order`.
+export async function getList(path, { order, limit }) {
+  const s = await fs.getDocs(fs.query(fs.collection(db, ...path.split('/')), fs.orderBy(order, 'desc'), fs.limit(limit)));
+  return s.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
 export const put = (path, data, merge) => fs.setDoc(ref(path), data, merge ? { merge: true } : {});
 export const patch = (path, data) => fs.updateDoc(ref(path), data);
 // Change one field inside a map (keys = the way down to it), leaving the rest alone.

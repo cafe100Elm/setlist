@@ -3,15 +3,27 @@
 import { state, exOf, getEx } from './store.js';
 import { dayKey, startOfDay, startOfWeek, addDays } from './util.js';
 
+// Normally the numbers come from this person's own log. withLog() runs the same
+// calculations over another list instead (a friend's shared workouts, in Insights).
+let other = null; // { workouts, memo } while withLog is running
+const log = () => (other ? other.workouts : state.workouts);
+export function withLog(workouts, fn) {
+  const was = other;
+  other = { workouts, memo: {} };
+  try { return fn(); } finally { other = was; }
+}
+
 let memo = { rev: -1 };
 const M = (key, fn) => {
+  if (other) { const m = other.memo; return key in m ? m[key] : (m[key] = fn()); }
   if (memo.rev !== state.rev) memo = { rev: state.rev };
   return key in memo ? memo[key] : (memo[key] = fn());
 };
 
 export const setVol = (s) => (s.done && s.w && s.r ? s.w * s.r : 0);
-export const wVol = (w) => { let v = 0; for (const e of w.exercises) for (const s of e.sets) v += setVol(s); return v; };
-export const wSets = (w) => { let n = 0; for (const e of w.exercises) for (const s of e.sets) if (s.done) n++; return n; };
+// pub = the totals a friend published with a workout (all there is when they share summaries only)
+export const wVol = (w) => { if (w.pub) return w.pub.vol; let v = 0; for (const e of w.exercises) for (const s of e.sets) v += setVol(s); return v; };
+export const wSets = (w) => { if (w.pub) return w.pub.sets; let n = 0; for (const e of w.exercises) for (const s of e.sets) if (s.done) n++; return n; };
 export const doneSets = (we) => we.sets.filter((s) => s.done);
 // Estimated one-rep max (Epley), reps capped at 15
 export const e1rm = (w, r) => Math.round(w * (1 + Math.min(r, 15) / 30) * 10) / 10;
@@ -20,7 +32,7 @@ export const e1rm = (w, r) => Math.round(w * (1 + Math.min(r, 15) / 30) * 10) / 
 function sessionIndex() {
   return M('sessions', () => {
     const map = new Map();
-    for (const w of state.workouts) {
+    for (const w of log()) {
       for (const we of w.exercises) {
         const sets = doneSets(we);
         if (!sets.length) continue;
@@ -53,7 +65,7 @@ export function exSummary(exId) {
 function daySet() {
   return M('days', () => {
     const m = new Map(); // dayKey → { vol, count }
-    for (const w of state.workouts) {
+    for (const w of log()) {
       const k = dayKey(w.start);
       const d = m.get(k) || { vol: 0, count: 0, ts: startOfDay(w.start) };
       d.vol += wVol(w); d.count++;
@@ -68,9 +80,10 @@ export function totals() {
     const days = daySet();
     const now = Date.now();
     let vol = 0, sets = 0, reps = 0, dur = 0, timed = 0, week = 0;
-    for (const w of state.workouts) {
+    for (const w of log()) {
       vol += wVol(w);
-      for (const e of w.exercises) for (const s of e.sets) if (s.done) { sets++; reps += s.r || 0; }
+      sets += wSets(w);
+      for (const e of w.exercises) for (const s of e.sets) if (s.done) reps += s.r || 0;
       if (w.end) { dur += w.end - w.start; timed++; }
       if (now - w.start < 7 * 864e5) week++;
     }
@@ -88,10 +101,13 @@ export function totals() {
     }
     // workouts per week over the last 12 weeks
     const since = addDays(startOfDay(now), -84);
-    const recent = state.workouts.filter((w) => w.start >= since).length;
+    const recent = log().filter((w) => w.start >= since).length;
+    // A friend's list may only begin a few weeks ago: average over the weeks it covers
+    const first = log()[log().length - 1];
+    const weeks = other && first ? Math.min(12, Math.max(1, Math.ceil((now - first.start) / (7 * 864e5)))) : 12;
     return {
-      workouts: state.workouts.length, week, streak, bestStreak: best, vol, sets, reps,
-      activeDays: days.size, dur, avgDur: timed ? dur / timed : 0, perWeek12: recent / 12,
+      workouts: log().length, week, streak, bestStreak: best, vol, sets, reps,
+      activeDays: days.size, dur, avgDur: timed ? dur / timed : 0, perWeek12: recent / weeks, rateWeeks: weeks,
     };
   });
 }
@@ -111,7 +127,7 @@ export function series(range) {
         buckets.push({ s, e: addDays(s, 7), label: new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), vol: 0, count: 0, sets: 0 });
       }
     } else {
-      const last = state.workouts[state.workouts.length - 1];
+      const last = log()[log().length - 1];
       let d = new Date(now); d.setDate(1); d.setHours(0, 0, 0, 0);
       let n = 12;
       if (range === 'all' && last) {
@@ -128,7 +144,7 @@ export function series(range) {
     }
     const from = buckets[0].s;
     let workouts = 0, vol = 0, sets = 0;
-    for (const w of state.workouts) {
+    for (const w of log()) {
       if (w.start < from) continue;
       const b = buckets.find((x) => w.start >= x.s && w.start < x.e);
       if (!b) continue;
@@ -136,7 +152,8 @@ export function series(range) {
       b.vol += v; b.count++; b.sets += n;
       workouts++; vol += v; sets += n;
     }
-    const span = byWeek ? buckets.length : buckets.length;
+    const first = log()[log().length - 1];
+    const span = other && first ? Math.max(1, buckets.filter((b) => b.e > first.start).length) : buckets.length;
     return { buckets, workouts, vol, sets, rate: workouts / span, unit: byWeek ? 'week' : 'month' };
   });
 }
@@ -183,7 +200,7 @@ export function heat() {
 export function mix() {
   return M('mix', () => {
     const out = {};
-    for (const w of state.workouts) {
+    for (const w of log()) {
       const seen = new Set();
       for (const we of w.exercises) {
         const cat = exOf(we).cat;
@@ -260,7 +277,7 @@ export function cardio() {
   return M('cardio', () => {
     let mi = 0, sec = 0, n = 0;
     const months = new Map();
-    for (const w of state.workouts) for (const we of w.exercises) {
+    for (const w of log()) for (const we of w.exercises) {
       if (exOf(we).cat !== 'c') continue;
       const sets = doneSets(we);
       if (!sets.length) continue;
@@ -321,7 +338,7 @@ const TIMED = new Set(['c', 'tm', 't']);
 export function pace() {
   return M('pace', () => {
     const samples = [];
-    for (const w of state.workouts) {
+    for (const w of log()) {
       if (samples.length >= 40) break;
       if (!w.end) continue;
       const dur = (w.end - w.start) / 1000;

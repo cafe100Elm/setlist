@@ -129,6 +129,7 @@ export const allExercises = () => [...library.filter((e) => !shadowed.has(e.id))
 // The library entry for an exercise inside a workout, with a sensible stand-in
 // if the library entry has since been removed.
 export function exOf(we) {
+  if (we.pubEx) return we.pubEx; // from a friend's shared workout: described there, not in this library
   const e = exMap.get(we.exId);
   if (e) return e;
   const s = we.sets || [];

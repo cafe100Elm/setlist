@@ -1,15 +1,34 @@
 // Insights tab: charts, trends and records across the whole log.
-import { state, getEx } from './store.js';
+import { state, getEx, exOf } from './store.js';
 import { ui, on, onChange, registerView, render, catIcon, icons } from './core.js';
 import { CATS, CAT_ORDER } from './lib.js';
-import { totals, series, bestWeek, heat, mix, muscles, topWeighted, progress, cardio, records, prTimeline, mostTrained } from './stats.js';
+import { totals, series, bestWeek, heat, mix, muscles, topWeighted, progress, cardio, records, prTimeline, mostTrained, sessions, withLog } from './stats.js';
+import { insightFriends, friendLog, loadOlder } from './social.js';
 import { barChart, lineChart, heatChart, donut } from './charts.js';
 import { esc, num, abbr, mins, fmtDate, fmtShort, plural } from './util.js';
 
 const RANGES = [['4w', '4W'], ['12w', '12W'], ['6m', '6M'], ['1y', '1Y'], ['all', 'All']];
 
+// Whose numbers: yours, or a friend's who has accepted you. Friends' are worked out here on
+// this device, from the workouts they share.
+const viewing = () => (ui.insWho === 'me' ? null : insightFriends().find((f) => f.uid === ui.insWho) || null);
+ui.insName = () => (viewing() || {}).name || '';
+
 registerView('insights', () => {
-  if (!state.workouts.length) {
+  const friends = insightFriends();
+  const f = viewing();
+  if (!f) ui.insWho = 'me';
+  const who = friends.length ? `<div class="pills who" role="group" aria-label="Whose numbers">${[{ uid: 'me', name: 'You' }, ...friends].map((x) => `<button class="pill${x.uid === ui.insWho ? ' on' : ''}" data-a="ins-who" data-u="${esc(x.uid)}" aria-pressed="${x.uid === ui.insWho}">${esc(x.name)}</button>`).join('')}</div>` : '';
+  if (!f) return who + numbers(null);
+  const { workouts, summary } = friendLog(f.uid);
+  if (!workouts.length) return who + `<div class="empty-box"><div class="empty-ic">${icons.insights}</div><h2>Nothing from ${esc(f.name)} yet</h2><p>Their numbers appear here once they finish a workout and share it.</p></div>`;
+  const note = `<p class="hint">From the ${plural(workouts.length, 'workout')} ${esc(f.name)} has shared, going back to ${fmtDate(workouts[workouts.length - 1].start, { year: true })}.${summary ? ` ${esc(f.name)} shares summaries only, so there are no exercises, muscles or records.` : ''}</p>`;
+  return who + note + withLog(workouts, () => numbers(f));
+});
+
+// The screen itself. f = the friend whose workouts these are, or null for your own.
+function numbers(f) {
+  if (!f && !state.workouts.length) {
     return `<div class="empty-box"><div class="empty-ic">${icons.insights}</div><h2>Your numbers will appear here</h2><p>Volume trends, a consistency calendar, strength progress for every lift, and your personal records, as soon as you log a workout.</p>
       <button class="btn primary big" data-a="start-now">Start a workout</button></div>`;
   }
@@ -42,7 +61,7 @@ registerView('insights', () => {
   const cats = CAT_ORDER.filter((c) => mx[c] && mx[c].sets);
   const totalSets = cats.reduce((n, c) => n + mx[c].sets, 0);
   if (totalSets) {
-    h += `<section class="card"><div class="card-h"><h2>Training mix</h2><span class="muted">Completed sets, all time</span></div>
+    h += `<section class="card"><div class="card-h"><h2>Training mix</h2><span class="muted">Completed sets, ${f ? 'all shared' : 'all time'}</span></div>
       <div class="mix">${donut(cats.map((c) => ({ v: mx[c].sets, cls: 'seg-' + c })), abbr(totalSets), 'sets')}
       <div class="mix-list">${cats.map((c) => {
     const o = mx[c];
@@ -55,7 +74,7 @@ registerView('insights', () => {
   const ms = muscles().slice(0, 12);
   if (ms.length) {
     const max = ms[0].vol;
-    h += `<section class="card"><div class="card-h"><h2>Muscle focus</h2><button class="more" data-a="bm-open" data-v="worked">Body map →</button></div><p class="muted">Pounds lifted, all time</p>
+    h += `<section class="card"><div class="card-h"><h2>Muscle focus</h2>${f ? '' : '<button class="more" data-a="bm-open" data-v="worked">Body map →</button>'}</div><p class="muted">Pounds lifted, ${f ? 'all shared' : 'all time'}</p>
       <div class="hbars">${ms.map((m) => `<div class="hbar"><div class="hbar-t"><b>${esc(m.muscle)}</b><span>${abbr(m.vol)} lb · ${plural(m.sessions, 'session')}</span></div>
         <div class="hbar-b"><i style="width:${Math.max(2, (m.vol / max) * 100)}%"></i></div><small>Top lift: ${esc(m.top.name)} (${abbr(m.top.vol)} lb)</small></div>`).join('')}</div>
     </section>`;
@@ -69,8 +88,8 @@ registerView('insights', () => {
     }
     const exId = ui.progEx;
     const p = progress(exId);
-    const ex = getEx(exId);
-    const options = top.some((x) => x.exId === exId) ? top : [{ exId, name: ex ? ex.name : 'Exercise', sessions: p.length }, ...top];
+    const ex = getEx(exId) || exOf(sessions(exId)[0].we);
+    const options = top.some((x) => x.exId === exId) ? top : [{ exId, name: ex.name, sessions: p.length }, ...top];
     const best = p.reduce((b, x) => (x.top > b.top ? x : b), p[0]);
     const bestE = Math.max(...p.map((x) => x.e));
     h += `<section class="card" id="progress"><div class="card-h"><h2>Exercise progress</h2></div>
@@ -97,12 +116,12 @@ registerView('insights', () => {
   const r = records();
   const tile = (label, big, small) => `<div class="rec"><span>${label}</span><b>${big}</b><small>${small}</small></div>`;
   h += `<section class="card"><div class="card-h"><h2>Records &amp; milestones</h2></div><div class="recs">
-    ${r.heaviest ? tile('Heaviest set ever', `${num(r.heaviest.best.w)} lb × ${r.heaviest.best.r}`, `${esc(r.heaviest.name)} · ${fmtDate(r.heaviest.best.at, { year: true })}`) : ''}
+    ${r.heaviest ? tile(f ? 'Heaviest set' : 'Heaviest set ever', `${num(r.heaviest.best.w)} lb × ${r.heaviest.best.r}`, `${esc(r.heaviest.name)} · ${fmtDate(r.heaviest.best.at, { year: true })}`) : ''}
     ${r.strongest ? tile('Strongest est. 1RM', `${num(r.strongest.bestE.e)} lb`, `${esc(r.strongest.name)} · ${num(r.strongest.bestE.w)}×${r.strongest.bestE.r} · ${fmtDate(r.strongest.bestE.at, { year: true })}`) : ''}
     ${bw.vol ? tile('Best week', `${abbr(bw.vol)} lb`, `7 days from ${fmtDate(bw.start, { year: true })}`) : ''}
-    ${tile('Consistency', `${num(t.perWeek12, 1)} / week`, `Last 12 weeks · best streak ${t.bestStreak}d · ${t.activeDays} active days`)}
+    ${tile('Consistency', `${num(t.perWeek12, 1)} / week`, `Last ${plural(t.rateWeeks, 'week')} · best streak ${t.bestStreak}d · ${t.activeDays} active days`)}
     ${t.dur ? tile('Time in gym', mins(t.dur), `Average session ${mins(t.avgDur)}`) : ''}
-    ${tile('Lifetime totals', `${num(t.workouts, 0)} workouts`, `${num(t.sets, 0)} sets · ${num(t.reps, 0)} reps · ${abbr(t.vol)} lb`)}
+    ${tile(f ? 'Shared so far' : 'Lifetime totals', `${num(t.workouts, 0)} workouts`, `${num(t.sets, 0)} sets${t.reps ? ` · ${num(t.reps, 0)} reps` : ''} · ${abbr(t.vol)} lb`)}
   </div></section>`;
 
   const tl = prTimeline();
@@ -120,6 +139,13 @@ registerView('insights', () => {
     </div></section>`;
   }
   return h;
+}
+
+on('ins-who', (el) => {
+  ui.insWho = el.dataset.u;
+  ui.progEx = null; ui.prAll = false;
+  render();
+  if (ui.insWho !== 'me') loadOlder(ui.insWho); // redraws by itself when they arrive
 });
 
 on('range', (el) => { ui.range = el.dataset.v; render(); });

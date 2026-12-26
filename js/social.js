@@ -14,11 +14,12 @@
 //    own devices and be followed themselves).
 //  - The last feed that was loaded is kept on the device, so the Friends screen
 //    still opens with no signal.
-import { state, onLocalChange, kvGet, kvSet, exOf } from './store.js';
+import { state, onLocalChange, kvGet, kvSet, exOf, getEx, findExByName } from './store.js';
 import { syncUser, isMember, syncInfo, onSyncStatus, onSyncData, onSyncLeave } from './sync.js';
 import * as cloud from './cloud.js';
 import { wVol, wSets, doneSets } from './stats.js';
-import { fmtSets, startOfWeek } from './util.js';
+import { fmtSets, parseSets, startOfWeek } from './util.js';
+import { CATS, guessMuscle } from './lib.js';
 
 const FEED_N = 20; // how many recent workouts each person publishes
 const LIVE_MAX = 6 * 3600000; // a "working out now" older than this is treated as forgotten
@@ -103,6 +104,47 @@ export function board() {
     rows.push(r);
   }
   return rows.sort((a, b) => b.n - a.n || b.vol - a.vol);
+}
+
+// ── A friend's shared workouts, in the same shape as your own log (for Insights) ──
+// The live list holds their newest 20. Anything they shared before that is still in their
+// feed, so it is fetched once, the first time their Insights are opened.
+const OLDER_N = 300;
+const older = {}; // friend id → { docs } ; kept only while the app is open
+export const insightFriends = () => okFriends().map((f) => ({ uid: f.uid, name: f.name }));
+export async function loadOlder(uid) {
+  if (older[uid] || (soc.feeds[uid] || []).length < FEED_N || !syncUser() || navigator.onLine === false) return;
+  older[uid] = { docs: [] };
+  try {
+    const docs = await cloud.getList(`users/${uid}/feed`, { order: 't', limit: OLDER_N });
+    if (older[uid]) older[uid].docs = docs;
+    changed();
+  } catch (e) { delete older[uid]; console.warn('Friends: older workouts', e); }
+}
+export function friendLog(uid) {
+  if (!okFriends().some((f) => f.uid === uid)) return { workouts: [], summary: false };
+  const recent = soc.feeds[uid] || [];
+  const oldest = Math.min(...recent.map((d) => d.t));
+  const all = recent.concat(recent.length >= FEED_N && older[uid] ? older[uid].docs.filter((d) => d.t < oldest) : []);
+  // Their data, so check it: real dates and plain numbers only
+  const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+  const done = all.filter((d) => Number.isFinite(d.t) && Number.isFinite(d.e) && d.t > 946684800000 && d.t <= Date.now() + 864e5 && d.e >= d.t).sort((a, b) => b.t - a.t);
+  // Someone who now shares summaries only may have older workouts there in full: leave those details out too
+  const summary = done.length > 0 && done[0].lv !== 'f';
+  const workouts = done.map((d) => ({ id: d.id, title: String(d.title || 'Workout'), start: d.t, end: d.e, pub: { vol: n(d.vol), sets: n(d.sets) }, exercises: summary ? [] : pubRows(d) }));
+  return { workouts, summary };
+}
+function pubRows(d) {
+  let rows = [];
+  try { rows = d.d ? JSON.parse(d.d) : []; } catch (e) { rows = []; }
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((r) => r && typeof r === 'object' && r.n).slice(0, 40).map((r) => {
+    const name = String(r.n).slice(0, 60);
+    let muscle = typeof r.m === 'string' ? r.m.slice(0, 30) : '';
+    if (!muscle) { const id = findExByName(name); muscle = (id && (getEx(id) || {}).muscle) || guessMuscle(name) || 'Other'; }
+    const exId = 'friend:' + name.toLowerCase();
+    return { exId, name, sets: parseSets(r.s), pubEx: { id: exId, name, cat: typeof r.c === 'string' && Object.hasOwn(CATS, r.c) ? r.c : 'f', muscle } };
+  });
 }
 
 // ── The invite link: …/setlist/?f=ABC234 ──
@@ -235,6 +277,7 @@ async function publish() {
 
 // ── Listening ──
 function stop() {
+  for (const k of Object.keys(older)) delete older[k];
   if (!run) return;
   for (const u of run.unsubs) { try { u(); } catch (e) { /* already stopped */ } }
   for (const k of Object.keys(run.per)) dropFriend(k);

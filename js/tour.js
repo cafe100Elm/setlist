@@ -49,7 +49,7 @@ const STEPS = [
   },
   {
     title: 'Rest timer and staying on time',
-    body: ['A rest timer starts each time you tap ✓. It sits at the bottom so nothing moves under your thumb.', 'Set a session time target in Settings, say 45 minutes, and the workout tells you whether you\'re on track.'],
+    body: ['A rest timer starts each time you tap ✓. It sits at the bottom so nothing moves under your thumb. When you scroll down, your elapsed time stays in view at the top.', 'Set a session time target in Settings, say 45 minutes, and the workout tells you whether you\'re on track.'],
     art: () => `<div class="t-rest"><span class="rest-l">REST</span><b>1:12</b><span>/ 1:30</span><span class="grow"></span><span class="t-pill">+15s</span><span class="t-pill">Skip</span></div>
       <div class="whead"><div class="wmeta"><span>Started 6:32 AM</span><span>Elapsed <b>29:10</b></span><span>11 sets</span></div><div class="eta">About 14 min left · on track for 43 min of your 45</div></div>`,
   },
@@ -85,7 +85,7 @@ const STEPS = [
   },
   {
     title: 'See your progress',
-    body: ['Insights shows volume by week, a consistency calendar, strength progress for every lift, and your personal records. The buttons at the top switch between the last 4 weeks, 12 weeks, 6 months, a year, or everything.',
+    body: ['Insights shows volume by week, a consistency calendar, strength progress for every lift, and your personal records. The buttons at the top switch between the last 4 weeks, 12 weeks, 6 months, a year, or everything. If you follow friends, tap a name at the very top to see theirs.',
       'History keeps every workout, set by set. Search it, then open one to share it as a picture, repeat it, save it as a routine, or reopen it to fix a number.'],
     go: { tab: 'insights', label: 'Go to Insights' },
     art: () => `<div class="card">${barChart({ data: [8, 11, 6, 13, 9, 15, 12, 17].map((v, i) => ({ label: `W${i + 1}`, v: v * 1000 })), h: 110, hiLast: true })}

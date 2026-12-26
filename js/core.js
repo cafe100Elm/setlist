@@ -13,6 +13,8 @@ export const ui = {
   lib: 'routines',
   q: '', cat: 'all', // exercise list filters
   range: '12w', progEx: null, prAll: false,
+  insWho: 'me', // whose Insights: 'me', or the id of a friend being looked at
+  insName: null, // set by js/insights.js: () => that friend's name, or ''
   histN: 20, histQ: '',
   draft: null, // routine being created or edited
   friendsDot: null, // set by js/friends.js: () => true when someone is waiting to be accepted
@@ -77,7 +79,7 @@ const TITLES = {
   home: () => [new Date().toLocaleDateString('en-US', { weekday: 'long', month: cloudBtn() ? 'short' : 'long', day: 'numeric' }), 'Setlist'], // short month leaves room for the Friends button
   log: () => ['Training', 'Workout'],
   library: () => ['Routines & exercises', 'Library'],
-  insights: () => ['Your numbers', 'Insights'],
+  insights: () => [ui.insName && ui.insName() ? `${ui.insName()}'s numbers` : 'Your numbers', 'Insights'],
   history: () => ['Every workout', 'History'],
 };
 
@@ -110,6 +112,7 @@ export function render() {
 }
 
 export function go(tab) {
+  if (tab !== ui.tab) ui.insWho = 'me'; // Insights always opens on your own numbers
   ui.tab = tab;
   render();
   window.scrollTo(0, 0);
@@ -282,6 +285,27 @@ on('rest', (el) => startRest(+el.dataset.sec));
 on('rest-add', () => { if (ui.rest) { ui.rest.end += 15000; ui.rest.total += 15; tick(); } });
 on('rest-skip', () => { ui.rest = null; tick(); });
 
+// The workout's running time, kept in view: a slim bar at the top once the workout's own
+// header (which shows it too) has scrolled off. It floats, so it never moves the page.
+function clockBar(act) {
+  const bar = $('#clockbar');
+  if (!bar) return;
+  let show = !!act && act.len == null && ui.tab === 'log' && (!ui.openId || ui.openId === act.id);
+  if (show) {
+    const e = document.getElementById('elapsed');
+    show = e ? e.getBoundingClientRect().bottom < bar.offsetHeight : window.scrollY > 40;
+  }
+  if (show) {
+    if (!bar.firstChild) bar.innerHTML = '<button data-a="to-top" aria-label="Back to the top of the workout"><span class="cb-name"></span><span class="cb-l">Elapsed</span><b></b></button>';
+    const name = bar.querySelector('.cb-name'), b = bar.querySelector('b'), t = liveTime(act);
+    if (name.textContent !== act.title) name.textContent = act.title;
+    if (b.textContent !== t) b.textContent = t;
+  }
+  if (bar.classList.contains('show') !== show) { bar.classList.toggle('show', show); bar.inert = !show; }
+}
+on('to-top', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+window.addEventListener('scroll', () => clockBar(activeWorkout()), { passive: true });
+
 export const tickHooks = []; // extra once-a-tick updates registered by screens
 export function tick() {
   for (const f of tickHooks) f();
@@ -306,6 +330,7 @@ export function tick() {
   if (!ui.rest && !bar.hidden) { bar.hidden = true; bar.innerHTML = ''; }
   document.body.classList.toggle('resting', !!ui.rest);
   const act = activeWorkout();
+  clockBar(act);
   if (act) {
     const txt = liveTime(act);
     for (const id of ['elapsed', 'pill-time', 'resume-time']) { const e = document.getElementById(id); if (e) e.textContent = txt; }

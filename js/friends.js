@@ -78,7 +78,7 @@ function body() {
   h += inviteBlock(s);
 
   if (s.requests.length) {
-    h += `<section><h4>Requests</h4><p class="muted">Say yes and they can see your recent workouts. It also lets them use sync and invite their own friends.</p><div class="list">
+    h += `<section><h4>Requests</h4><p class="muted">Say yes and they can see the workouts you share, and Insights worked out from them. It also lets them use sync and invite their own friends.</p><div class="list">
       ${s.requests.map((f) => `<div class="lrow"><span><b>${esc(f.name)}</b><small>wants to follow you</small></span><button class="btn sm primary" data-a="fr-approve" data-u="${esc(f.uid)}"${busy === 'ok' + f.uid ? ' disabled' : ''}>Accept</button><button class="btn sm" data-a="fr-decline" data-u="${esc(f.uid)}">Decline</button></div>`).join('')}
     </div></section>`;
   }
@@ -125,7 +125,7 @@ function body() {
   h += `<section><h4>You</h4>
     <div class="lrow"><span><b>${esc(s.name)}</b><small>the name your friends see</small></span><button class="btn sm" data-a="fr-name">Change</button></div>
     ${s.member ? `<label class="fld inline"><span>Followers see</span><select data-c="set-str" data-k="shareLevel"><option value="full"${state.settings.shareLevel === 'summary' ? '' : ' selected'}>Full workouts</option><option value="summary"${state.settings.shareLevel === 'summary' ? ' selected' : ''}>Summaries only</option></select></label>
-    <p class="muted small">Full: each exercise with its sets and weights. Summary: just the workout's name, date, time taken, sets and total pounds. Either way your notes, routines and settings are never shared, and a workout in progress shows only as "working out now".</p>` : ''}
+    <p class="muted small">Full: each exercise with its sets and weights. Summary: just the workout's name, date, time taken, sets and total pounds. Followers can also open Insights worked out from what you share. Either way your notes, routines and settings are never shared, and a workout in progress shows only as "working out now".</p>` : ''}
     <p class="muted small">To sign out, go to the gear → Sync across devices.</p></section>`;
   return h + `</div>`;
 }
@@ -293,7 +293,7 @@ function redraw() {
   const btn = document.querySelector('.icon-btn[data-a="friends"]');
   if (btn) btn.classList.toggle('has-dot', friendsDot());
   const a = document.activeElement;
-  if (ui.tab === 'home' && !topSheet() && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render();
+  if ((ui.tab === 'home' || ui.tab === 'insights') && !topSheet() && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render();
 }
 
 export async function initFriends() {
