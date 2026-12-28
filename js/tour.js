@@ -106,6 +106,11 @@ const STEPS = [
       <div class="board"><div class="brow bhead"><span></span><span>Workouts</span><span>Lb lifted</span></div><div class="brow"><span><i>1</i>Alex</span><span>3</span><span>31,200</span></div><div class="brow me"><span><i>2</i>You</span><span>2</span><span>24,600</span></div></div>`,
   },
   {
+    title: 'The AI helper',
+    body: ['Once you are signed in and a friend has accepted you, Home has an AI helper card.', 'Quick log turns "3 sets of 10 bench at 135" into sets, typed or spoken. Build a workout picks exercises for muscles you haven\'t trained lately. What to add next looks at your history for each lift. Weekly recap sums up your week and compares it with friends you follow.', 'You check everything before it goes into your log. Settings has a switch to turn it off, and says what is sent.'],
+    art: () => `<div class="card"><h2>AI helper</h2><div class="tiles"><span class="tile"><b>Quick log</b><small>Type or say your sets</small></span><span class="tile"><b>Build a workout</b><small>For muscles you haven't hit lately</small></span><span class="tile"><b>What to add next</b><small>When to go up in weight or reps</small></span><span class="tile"><b>Weekly recap</b><small>Your week, and how friends compare</small></span></div></div>`,
+  },
+  {
     title: 'Keep it safe, sync it, share it',
     body: ['Your log lives on this phone. About once a month, tap the gear → Save a backup file and put it in iCloud or Drive. The app reminds you.',
       'Use more than one device? Gear → Sync across devices → Sign in with Google on each one, and a workout logged on your phone shows up on your tablet within a minute. It is optional.',

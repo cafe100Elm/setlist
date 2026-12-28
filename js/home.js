@@ -10,6 +10,7 @@ import { planToday } from './plans.js';
 import { approxMin } from './coach.js';
 import { guidedMin } from './guide.js';
 import { friendsCard } from './friends.js';
+import { aiCard } from './ai.js';
 
 export const workoutRow = (w) => {
   const cats = [...new Set(w.exercises.map((e) => exOf(e).cat))].slice(0, 4);
@@ -61,6 +62,8 @@ registerView('home', () => {
     }
   }
   h += `</section>`;
+
+  h += aiCard();
 
   // Guided stretching: two quick ways in, the rest are in Library
   if (!act) {

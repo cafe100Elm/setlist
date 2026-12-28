@@ -10,6 +10,7 @@ import './history.js';
 import './tour.js';
 import './guide.js';
 import { showImportResult, refreshSettings } from './settings.js';
+import { aiOn } from './ai.js';
 import { initSync, onSyncStatus, onSyncData } from './sync.js';
 import { initFriends, refreshFriends } from './friends.js';
 import { initWidget } from './widget.js';
@@ -35,6 +36,9 @@ function redraw() {
 onSyncData(redraw);
 onSyncStatus(refreshSettings);
 onSyncStatus(refreshFriends);
+// The AI helper's buttons come and go with being signed in and let in
+let hadAI = aiOn();
+onSyncStatus(() => { if (aiOn() !== hadAI) { hadAI = !hadAI; redraw(); } });
 initSync();
 // Following friends (only does anything once signed in). An invite link (…?f=CODE) opens the Friends screen.
 initFriends();

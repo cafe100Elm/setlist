@@ -11,3 +11,6 @@ setlist-backup-*.json
 
 # Working notes: kept on this Mac only
 CLAUDE.md
+
+firebase/functions/node_modules/
+firebase/functions/.secret.local

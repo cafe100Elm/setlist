@@ -8,6 +8,8 @@ export default {
   storageBucket: 'setlist-log-sync.firebasestorage.app',
   messagingSenderId: '970940007536',
   appId: '1:970940007536:web:b9ec1a0fae71982bf520b5',
+  // The AI helper (js/ai.js, firebase/functions). Its Claude key is kept on that server, never here. Empty = no AI in the app.
+  aiUrl: 'https://us-east1-setlist-log-sync.cloudfunctions.net/ai',
   // The one account whose weekly totals are published for a home-screen widget (js/widget.js), as a one-way
   // fingerprint (SHA-256) of its id: enough to recognise the account, but the id can't be worked out from it.
   widgetOwner: 'o0xJlgs1e3qIllmHBXhHa7v0d5BV7j7uS3SjqsqMEqc=',

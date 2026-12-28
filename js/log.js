@@ -9,6 +9,7 @@ import { startWorkout, startPast, isPast, addExercise, ghosts, newRecords, routi
 import { openPicker } from './exercises.js';
 import { shareText, shareImage, workoutText } from './share.js';
 import { coach, etaText } from './coach.js';
+import { aiLogButtons } from './ai.js';
 
 const current = () => getWorkout(ui.openId) || activeWorkout();
 // Rep targets a routine already put into the sets still to do
@@ -205,7 +206,7 @@ registerView('log', () => {
   const odd = live ? new Set(oddNumbers(w).map((o) => `${o.ei}:${o.si}:${o.k}`)) : null;
   h += w.exercises.map((we, ei) => exCard(w, we, ei, live, odd)).join('');
   if (live) {
-    h += `<button class="btn big add-ex" data-a="ex-add">${icons.plus}Add exercise</button>`;
+    h += `<button class="btn big add-ex" data-a="ex-add">${icons.plus}Add exercise</button>${aiLogButtons()}`;
     if (!w.exercises.length) h += `<p class="hint center">No exercises yet. Add your first one: machines, free weights, bodyweight, cardio or yoga.</p>`;
   }
   h += `<label class="fld notes"><span>Workout notes</span><textarea rows="2" data-c="w-notes" placeholder="How did the whole workout go?">${esc(w.notes || '')}</textarea></label>`;

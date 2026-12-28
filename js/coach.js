@@ -1,4 +1,5 @@
-// Two helpers that work from the person's own log, on the phone, with no AI:
+// Two helpers that work from the person's own log, on the phone, with no AI
+// (the optional AI helper is separate: js/ai.js):
 //   1. Time: how long a routine or the rest of a workout will take at their pace.
 //   2. Coach: what to aim for next time on each exercise.
 import { state, getEx } from './store.js';

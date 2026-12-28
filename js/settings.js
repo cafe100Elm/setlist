@@ -6,6 +6,7 @@ import { paceNote } from './coach.js';
 import { openTour } from './tour.js';
 import { saveFile, shareApp, copyText, appUrl } from './share.js';
 import { syncInfo, signIn, signOutSync, syncNow, resetSignIn } from './sync.js';
+import { aiSetting } from './ai.js';
 import { inviteReady, shareInvite, copyInvite } from './friends.js';
 import { esc, num, fmtDate, plural, isIOS, isAndroid, isStandalone, clock } from './util.js';
 
@@ -89,6 +90,8 @@ function body() {
       </section>
 
       ${syncSection()}
+
+      ${aiSetting()}
 
       <section><h4>Your data</h4>
         <p class="muted">${n ? `${plural(n, 'workout')} saved on this device.` : 'Nothing logged yet.'} ${state.sync.on ? 'Sync keeps your devices the same; a backup file is still worth saving now and then as a spare copy.' : 'Your log stays on this phone and is never uploaded. A backup file is how you keep a copy or move to a new phone.'}</p>

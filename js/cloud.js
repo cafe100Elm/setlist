@@ -40,6 +40,9 @@ export function init() {
 // Calls back with { uid, email, name } when signed in, or null when not.
 export const onUser = (cb) => fa.onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, email: u.email || '', name: u.displayName || '' } : null));
 
+// Proof of who is signed in, for the app's own server (js/ai.js). Good for an hour; renewed as needed.
+export const idToken = () => auth.currentUser.getIdToken();
+
 // Opens Google's small sign-in window. If the browser can't or won't (and `mayLeave` allows it), goes to
 // Google's page instead and comes back; a note is left so the app finishes the sign-in when it reopens.
 const PENDING = 'setlist-sync-signin';
