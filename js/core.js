@@ -3,6 +3,7 @@
 import { state, activeWorkout, saveSettings } from './store.js';
 import { CATS, FIELDS } from './lib.js';
 import { esc, clock, num } from './util.js';
+import { elapsedMs } from './stats.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 
@@ -85,7 +86,7 @@ const TITLES = {
 
 const cloudBtn = () => !!ui.friendsDot; // the Friends button shows only where sign-in is set up
 // The running clock of the workout in progress; a past one being logged shows its day instead
-const liveTime = (w) => (w.len != null ? new Date(w.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : clock((Date.now() - w.start) / 1000));
+const liveTime = (w) => (w.len != null ? new Date(w.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : clock(elapsedMs(w) / 1000));
 export function render() {
   // While an exercise is being dragged into place, a redraw would drop it: wait until it lands
   if (ui.dragging) { ui.renderLater = true; return; }

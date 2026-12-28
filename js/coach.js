@@ -2,7 +2,7 @@
 //   1. Time: how long a routine or the rest of a workout will take at their pace.
 //   2. Coach: what to aim for next time on each exercise.
 import { state, getEx } from './store.js';
-import { sessions, estimate, pace } from './stats.js';
+import { sessions, estimate, pace, elapsedMs } from './stats.js';
 import { fmtSets, plural } from './util.js';
 
 // ── Time ──
@@ -20,7 +20,7 @@ export function timeChip(exercises) {
 export function etaText(w) {
   const left = estimate(w.exercises, { undone: true }).sec;
   if (!left) return { text: '', over: false };
-  const total = approxMin((Date.now() - w.start) / 1000 + left);
+  const total = approxMin(elapsedMs(w) / 1000 + left);
   const b = state.settings.budget;
   const over = !!b && total > b;
   return { text: `About ${approxMin(left)} min left · on track for ${total} min${b ? (over ? `, ${total - b} over your ${b}` : ` of your ${b}`) : ''}`, over };

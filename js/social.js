@@ -248,14 +248,15 @@ function feedDoc(w, lv) {
   }
   return doc;
 }
-let pubT = 0, publishing = false;
+let pubT = 0, publishing = false, pubAgain = false;
 function queuePublish(ms = 2500) { clearTimeout(pubT); pubT = setTimeout(publish, ms); }
 // Make the published copy match the latest workouts on this device. Only when
 // sync has fully caught up, so a device that is behind can't publish stale work
 // or take down a workout it simply hasn't received yet.
 async function publish() {
   clearTimeout(pubT);
-  if (publishing || !run || !run.member || !run.mineReady || navigator.onLine === false) return;
+  if (publishing) { pubAgain = true; return; } // something changed meanwhile: go round once more afterwards
+  if (!run || !run.member || !run.mineReady || navigator.onLine === false) return;
   if (syncInfo().phase !== 'live' || !soc.followers.some((f) => f.st === 'ok')) return;
   const uid = run.uid;
   const lv = state.settings.shareLevel === 'summary' ? 's' : 'f';
@@ -269,10 +270,23 @@ async function publish() {
   }
   const ids = new Set(state.workouts.map((w) => w.id));
   for (const d of soc.mine) if (!ids.has(d.id)) jobs.push(cloud.remove(`users/${uid}/feed/${d.id}`));
-  if (!jobs.length) return;
+  const mine = run;
+  if (lv === 'f') mine.trimmed = false;
+  const trim = lv === 's' && !mine.trimmed;
+  if (!jobs.length && !trim) return;
   publishing = true;
-  try { await Promise.all(jobs); } catch (e) { console.warn('Friends: publishing failed, will retry', e); setTimeout(() => queuePublish(0), 30000); }
+  try {
+    await Promise.all(jobs);
+    if (trim) { await trimShared(uid); mine.trimmed = true; }
+  } catch (e) { console.warn('Friends: publishing failed, will retry', e); setTimeout(() => queuePublish(0), 30000); }
   publishing = false;
+  if (pubAgain) { pubAgain = false; queuePublish(300); }
+}
+// Summaries only means all of them: also take the exercises out of workouts shared in full
+// before the newest few that publish() keeps up to date. (Once per sign-in; cheers stay.)
+async function trimShared(uid) {
+  const full = await cloud.getWhere(`users/${uid}/feed`, 'lv', 'f');
+  await Promise.all(full.map((d) => cloud.patch(`users/${uid}/feed/${d.id}`, { lv: 's', d: '' })));
 }
 
 // ── Listening ──

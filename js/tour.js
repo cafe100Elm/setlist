@@ -69,7 +69,7 @@ const STEPS = [
   },
   {
     title: 'Some things are just time',
-    body: ['Your mat routine (Matt), a dog walk, the bike: these are logged in minutes.', 'Tap Start timer when you begin, Pause if you stop for a bit, and Stop at the end: the minutes are filled in for you. It keeps counting if you close the app.', 'Forgot to start it? Tap the minutes box and type them, or choose "Time since I started".'],
+    body: ['Your mat routine (Matt), a dog walk, the bike: these are logged in minutes.', 'Tap Start timer when you begin, Pause if you stop for a bit, and Stop at the end: the minutes are filled in for you. It keeps counting if you close the app.', 'Forgot to start it? Tap the minutes box and type them, or choose "Time since I started". If that adds up to more than your elapsed time, the elapsed time goes up to match.'],
     art: () => `<div class="card ex"><div class="ex-head"><span class="ex-name">Matt</span></div><div class="ex-sub">${badge('y')}<span>Full body · Mat</span></div>
       <div class="sets">${head(['MIN'])}${row(1, '30:00', [['32']], true)}</div></div>
       <div class="cw on running"><span class="cw-l"><b class="cw-t">31:47</b><small>Set 1 · running</small></span><span class="btn sm">${icons.pause}Pause</span><span class="btn sm primary">${icons.stop}Stop</span></div>`,

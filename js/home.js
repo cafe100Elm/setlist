@@ -2,7 +2,7 @@
 import { state, activeWorkout, getEx, exOf } from './store.js';
 import { ui, on, onSubmit, registerView, render, go, badge, icons, setSetting } from './core.js';
 import { STARTERS, STRETCH } from './lib.js';
-import { totals, series, prs, cardio, wVol, wSets, estimate } from './stats.js';
+import { totals, series, prs, cardio, wVol, wSets, estimate, elapsedMs } from './stats.js';
 import { barChart } from './charts.js';
 import { esc, num, abbr, clock, fmtDate, plural, isStandalone, isIOS, isAndroid } from './util.js';
 import { startWorkout, routineFromTemplate } from './workout.js';
@@ -46,7 +46,7 @@ registerView('home', () => {
   // Start
   h += `<section class="card start">`;
   if (act) {
-    h += `<button class="resume" data-a="resume"><span class="live-tag">${act.len != null ? 'PAST' : 'LIVE'}</span><span class="resume-t"><b>${esc(act.title)}</b><small>${plural(act.exercises.length, 'exercise')} · <span id="resume-time">${act.len != null ? fmtDate(act.start) : clock((Date.now() - act.start) / 1000)}</span></small></span><span class="resume-go">Resume →</span></button>`;
+    h += `<button class="resume" data-a="resume"><span class="live-tag">${act.len != null ? 'PAST' : 'LIVE'}</span><span class="resume-t"><b>${esc(act.title)}</b><small>${plural(act.exercises.length, 'exercise')} · <span id="resume-time">${act.len != null ? fmtDate(act.start) : clock(elapsedMs(act) / 1000)}</span></small></span><span class="resume-go">Resume →</span></button>`;
   } else {
     h += `<h2>Start a workout</h2>
       <form class="row" data-s="start"><input name="title" placeholder="Name it (optional)" autocomplete="off" enterkeyhint="go" aria-label="Workout name"><button class="btn primary">Start →</button></form>

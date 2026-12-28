@@ -149,6 +149,11 @@ export async function getList(path, { order, limit }) {
   const s = await fs.getDocs(fs.query(fs.collection(db, ...path.split('/')), fs.orderBy(order, 'desc'), fs.limit(limit)));
   return s.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
+// Read every item in a list whose `field` is exactly `value`, once.
+export async function getWhere(path, field, value) {
+  const s = await fs.getDocs(fs.query(fs.collection(db, ...path.split('/')), fs.where(field, '==', value)));
+  return s.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
 export const put = (path, data, merge) => fs.setDoc(ref(path), data, merge ? { merge: true } : {});
 export const patch = (path, data) => fs.updateDoc(ref(path), data);
 // Change one field inside a map (keys = the way down to it), leaving the rest alone.

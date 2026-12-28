@@ -334,6 +334,23 @@ export function prTimeline() {
 // set takes this person's own pace, measured from their finished workouts.
 const TIMED = new Set(['c', 'tm', 't']);
 
+// Time entered on finished timed sets, in ms
+function timedMs(w) {
+  let sec = 0;
+  for (const we of w.exercises) if (TIMED.has(exOf(we).type)) for (const s of we.sets) if (s.done) sec += s.t || 0;
+  return sec * 1000;
+}
+// How long an unfinished workout has taken: its clock (or, for a past workout, the length it was
+// given), but never less than the timed exercises in it, which may have been typed in afterwards.
+export const elapsedMs = (w, now = Date.now()) => Math.max(w.len != null ? w.len : now - w.start, timedMs(w));
+// The start and end to save when it is finished. Extra time goes on the front of a live workout (it
+// really began earlier) and on the end of a past one, but an end is never put in the future.
+export function finishTimes(w, now = Date.now()) {
+  const ms = elapsedMs(w, now);
+  const end = w.len != null ? Math.min(w.start + ms, Math.max(now, w.start + w.len)) : now;
+  return { start: end - ms, end };
+}
+
 // Seconds one ordinary set takes, rest and changeovers included
 export function pace() {
   return M('pace', () => {

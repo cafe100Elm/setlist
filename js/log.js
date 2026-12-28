@@ -2,7 +2,7 @@
 import { state, saveWorkout, deleteWorkout, activeWorkout, getWorkout, exOf } from './store.js';
 import { ui, on, onChange, onSubmit, registerView, render, go, toast, confirmBox, promptBox, openPad, openSheet, closeSheet, startRest, primeAudio, badge, icons, tickHooks } from './core.js';
 import { TYPES, FIELDS } from './lib.js';
-import { prevSession, exSummary, wVol, wSets } from './stats.js';
+import { prevSession, exSummary, wVol, wSets, elapsedMs, finishTimes } from './stats.js';
 import { spark } from './charts.js';
 import { esc, num, clock, mins, fmtDate, fmtTime, fmtSet, fmtSets, plural } from './util.js';
 import { startWorkout, startPast, isPast, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank, oddNumbers, holdsLeft } from './workout.js';
@@ -177,7 +177,7 @@ registerView('log', () => {
   const past = isPast(w);
   const vol = wVol(w), sets = wSets(w);
   const meta = [live && !past ? `Started ${fmtTime(w.start)}` : `${fmtDate(w.start, { weekday: true })} · ${fmtTime(w.start)}`];
-  meta.push(past ? mins(w.len) : live ? `<span class="elapsed">Elapsed <b id="elapsed">${clock((Date.now() - w.start) / 1000)}</b></span>` : mins(w.end - w.start));
+  meta.push(past ? mins(elapsedMs(w)) : live ? `<span class="elapsed">Elapsed <b id="elapsed">${clock(elapsedMs(w) / 1000)}</b></span>` : mins(w.end - w.start));
   meta.push(plural(sets, 'set'));
   if (vol) meta.push(`${num(vol, 0)} lb`);
   // Mostly timed holds (a stretching or yoga session): offer to count them down
@@ -493,8 +493,9 @@ export async function finishWorkout() {
   }
   for (const e of w.exercises) e.sets = e.sets.filter((s) => s.done);
   w.exercises = w.exercises.filter((e) => e.sets.length);
-  w.end = w.len != null ? w.start + w.len : Date.now(); // a past workout keeps the day and length it was given
+  Object.assign(w, finishTimes(w)); // a past workout keeps the day and length it was given; never shorter than its timed exercises
   delete w.len;
+  state.workouts.sort((a, b) => b.start - a.start);
   ui.rest = null;
   saveWorkout(w);
   render();
