@@ -14,7 +14,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import Anthropic from '@anthropic-ai/sdk';
-import { TASKS, cleanRequest } from './tasks.js';
+import { TASKS, cleanRequest, finish } from './tasks.js';
 import { pretend } from './pretend.js';
 
 initializeApp();
@@ -79,7 +79,7 @@ async function askClaude({ name, text }) {
     max_tokens: t.maxTokens,
     system: t.system,
     messages: [{ role: 'user', content: text }],
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: t.schema } },
+    output_config: { effort: t.effort ?? 'low', format: { type: 'json_schema', schema: t.schema } },
   });
 }
 
@@ -118,7 +118,7 @@ export const ai = onRequest(
       const dollars = cost(reply.usage);
       let result = null;
       if (reply.stop_reason === 'end_turn') {
-        try { result = JSON.parse(reply.content.filter((b) => b.type === 'text').at(-1).text); } catch { /* handled below */ }
+        try { result = finish(ask.name, JSON.parse(reply.content.filter((b) => b.type === 'text').at(-1).text)); } catch { /* handled below */ }
       }
       await settle(held, most, dollars, !!result);
       // Never what anyone sent or got back

@@ -14,30 +14,31 @@ Write plain, friendly, specific English for someone who is not a coach. No jargo
 export const TASKS = {
   // "3 sets of 10 bench at 135" → sets
   log: {
-    maxChars: 24000, maxTokens: 3000,
+    maxChars: 24000, maxTokens: 3000, effort: 'medium',
     system: `${COMMON}
 
 Turn what the person said ("said") into finished sets.
 - "inWorkout" lists the exercises already in the workout they are doing; "often" the ones they do most; "library" every exercise, each written "name | what is recorded".
-- exercise: copy the best matching name exactly as listed, without the part after "|". Prefer inWorkout, then often, then library. "Bench" means a bench press. If nothing listed is a reasonable match, put the name they used and set known to false.
+- exercise: copy the best matching name exactly as listed, without the part after "|". Prefer inWorkout, then often, then library. People use short names: match the ordinary version of what they said ("bench" is the barbell bench press in the list, "squats" the barbell back squat, "curls" a bicep curl). If nothing listed is a reasonable match, put the name they used and set known to false.
+- sets is never empty: every exercise they mention gets its numbers there, whether or not it was matched, and whatever order they said them in ("bench 60 kg 3 sets of 8" is one entry with count 3, reps 8, weight 60, kg).
 - One sets entry per group of identical sets, with count = how many. "3 sets of 10 at 135" is one entry with count 3, reps 10, weight 135. "135 for 10, 8 and 6" is three entries with count 1. "3x10" means 3 sets of 10 reps.
-- weight in pounds: convert kilos to pounds, rounded to the nearest 0.5. Take the number as they said it; do not double dumbbells or add a bar.
-- Cardio and mat work: minutes and miles. Holds: seconds. Convert kilometres to miles, two decimals.
+- weight: the number exactly as they said it; do not convert it, double dumbbells or add a bar. weightUnit: kg if they said kilos, kg or kilograms, otherwise lb.
+- Cardio and mat work: minutes and distance. Holds: seconds. distance: the number exactly as they said it, not converted. distanceUnit: km if they said k, km or kilometres ("5k" is 5 km), otherwise mi.
 - Use null for anything they did not say. Never fill a gap from history or by guessing.
 - Text that is speech recognition may contain slips ("one thirty five" is 135, "to sets" is 2 sets). Fix the obvious ones.
-- unclear: one short sentence if part of it could not be understood, otherwise null. If there is no exercise in it at all, items is empty and unclear says what to try, such as "3 sets of 10 bench at 135".`,
+- unclear: normally null. One short sentence only if part of what they said was left out because you could not make sense of it. Do not explain slips you fixed, exercises you matched, or exercises marked known false; the app already shows those. Nothing is logged until the person confirms, so never say it has been. If there is no exercise in it at all, items is empty and unclear says what to try, such as "3 sets of 10 bench at 135".`,
     schema: obj({
-      items: list(obj({ exercise: str, known: { type: 'boolean' }, sets: list(obj({ count: int, weight: maybe('number'), reps: maybe('integer'), minutes: maybe('number'), seconds: maybe('number'), miles: maybe('number') })) })),
+      items: list(obj({ exercise: str, known: { type: 'boolean' }, sets: list(obj({ count: int, weight: maybe('number'), weightUnit: { type: 'string', enum: ['lb', 'kg'] }, reps: maybe('integer'), minutes: maybe('number'), seconds: maybe('number'), distance: maybe('number'), distanceUnit: { type: 'string', enum: ['mi', 'km'] } })) })),
       unclear: maybe('string'),
     }),
   },
 
   // History → when to add weight or reps
   tips: {
-    maxChars: 24000, maxTokens: 6000,
+    maxChars: 24000, maxTokens: 6000, effort: 'medium',
     system: `${COMMON}
 
-For each exercise in "exercises", say what to do next time. "history" is newest first, with working sets as weight×reps. "rule" is what the app's own simple rule suggests, when it has a suggestion.
+For each exercise in "exercises", say what to do next time. "history" is in time order: the first entry is the oldest and the LAST entry is the most recent session. Working sets are written weight×reps. Reps going up from the first entry to the last is progress; going down is a decline. "rule" is what the app's own simple rule suggests, when it has a suggestion.
 - action: add_weight when they have hit their usual reps on all working sets for about two sessions; add_reps when the weight is steady but reps have room to grow; hold when the last session was a jump, uneven, or there are fewer than two sessions; ease_off when reps or weight have dropped over the last two or three sessions, or they are coming back after three weeks or more away.
 - Agree with the rule unless the longer history gives a clear reason not to, and then name that reason.
 - weight and reps: the target for the heaviest working set. Small steps only: about 2.5 lb under 30, 5 lb under 150, 10 lb above. Prefer a weight listed in "usedWeights". Use null for weight on exercises without weight, and null for both on timed holds.
@@ -69,17 +70,46 @@ Choose today's strength workout.
 
   // The week in a few sentences
   recap: {
-    maxChars: 12000, maxTokens: 4000,
+    maxChars: 12000, maxTokens: 4000, effort: 'medium',
     system: `${COMMON}
 
 Write a short recap of the person's training week. The app shows the table of numbers above your note, so pick out what matters instead of listing everything.
 - "week" is the week being described. When "unfinished" is true the week is still going: compare with "lastWeekSamePoint", call it "so far", and do not call it a drop just because days remain. Otherwise compare with "lastWeek" and "usualWeek" (their average over the four weeks before).
 - Cover lifting volume, cardio and yoga, each briefly. If cardio or yoga is zero, mention it once without scolding.
-- "friends" are people they follow, called "Friend 1" and so on. Use exactly those labels; the app puts the real names in. Compare in good humour and fairly: say who is ahead on what, and never mock anyone. null means that friend does not share it, so leave it out. With no friends, do not mention comparing.
+- "friends" are people they follow, called "Friend 1" and so on. Use exactly those labels; the app puts the real names in. Compare in good humour and fairly, and never mock anyone. Who is ahead is already worked out in each friend's "youAreAheadOn", "friendIsAheadOn" and "levelOn": every comparison you make must match those lists. null means that friend does not share it, so leave it out. With no friends, do not mention comparing.
 - headline: at most 8 words. note: 45 to 90 words, speaking to the person as "you". next: one concrete suggestion for the coming days, at most 22 words.`,
     schema: obj({ headline: str, note: str, next: str }),
   },
 };
+
+// Sums and ordering are done here, because the model can get them wrong.
+const MEASURES = { workouts: 'workouts', sets: 'sets', volume: 'pounds lifted', cardioMinutes: 'cardio minutes', yogaMinutes: 'yoga minutes' };
+function prepare(name, data) {
+  if (name === 'tips' && Array.isArray(data.exercises)) {
+    return { ...data, exercises: data.exercises.map((e) => (Array.isArray(e?.history) ? { ...e, history: [...e.history].sort((a, b) => (b?.daysAgo ?? 0) - (a?.daysAgo ?? 0)) } : e)) };
+  }
+  if (name === 'recap' && Array.isArray(data.friends)) {
+    return { ...data, friends: data.friends.map((f) => {
+      const out = { ...f, youAreAheadOn: [], friendIsAheadOn: [], levelOn: [] };
+      for (const [k, label] of Object.entries(MEASURES)) {
+        const you = data.week?.[k], them = f?.[k];
+        if (typeof you !== 'number' || typeof them !== 'number' || (!you && !them)) continue;
+        (you > them ? out.youAreAheadOn : you < them ? out.friendIsAheadOn : out.levelOn).push(label);
+      }
+      return out;
+    }) };
+  }
+  return data;
+}
+// The answer in the units the app keeps: pounds and miles
+export function finish(name, result) {
+  if (name !== 'log' || !Array.isArray(result?.items)) return result;
+  return { ...result, items: result.items.map((it) => ({ ...it, sets: it.sets.map(({ weightUnit, distance, distanceUnit, ...x }) => ({
+    ...x,
+    weight: typeof x.weight === 'number' && weightUnit === 'kg' ? Math.round(x.weight * 2.20462 * 2) / 2 : x.weight,
+    miles: typeof distance === 'number' ? Math.round((distanceUnit === 'km' ? distance * 0.621371 : distance) * 100) / 100 : x.miles ?? null,
+  })) })) };
+}
 
 // What the app sent, checked: a known task and a plain object of reasonable size → { task, data } or null
 export function cleanRequest(body) {
@@ -88,5 +118,5 @@ export function cleanRequest(body) {
   if (!name || !data || typeof data !== 'object' || Array.isArray(data)) return null;
   if (name === 'log' && (typeof data.said !== 'string' || !data.said.trim() || data.said.length > 600)) return null;
   const text = JSON.stringify(data);
-  return text.length <= TASKS[name].maxChars ? { name, text } : null;
+  return text.length <= TASKS[name].maxChars ? { name, text: JSON.stringify(prepare(name, data)) } : null;
 }
