@@ -16,7 +16,7 @@ export const workoutRow = (w) => {
   const cats = [...new Set(w.exercises.map((e) => exOf(e).cat))].slice(0, 4);
   const vol = wVol(w);
   return `<button class="wrow" data-a="open-workout" data-id="${w.id}">
-    <span class="wrow-t"><b>${esc(w.title)}${w.end ? '' : ' <i class="live-tag">LIVE</i>'}</b>
+    <span class="wrow-t"><b>${esc(w.title)}${w.end ? '' : ` <i class="live-tag">${w.pausedAt ? 'PAUSED' : 'LIVE'}</i>`}</b>
     <small>${fmtDate(w.start, { weekday: true })} · ${plural(w.exercises.length, 'exercise')} · ${plural(wSets(w), 'set')}${vol ? ` · ${num(vol, 0)} lb` : ''}</small></span>
     <span class="wrow-b">${cats.map(badge).join('')}</span>
   </button>`;
@@ -47,7 +47,7 @@ registerView('home', () => {
   // Start
   h += `<section class="card start">`;
   if (act) {
-    h += `<button class="resume" data-a="resume"><span class="live-tag">${act.len != null ? 'PAST' : 'LIVE'}</span><span class="resume-t"><b>${esc(act.title)}</b><small>${plural(act.exercises.length, 'exercise')} · <span id="resume-time">${act.len != null ? fmtDate(act.start) : clock(elapsedMs(act) / 1000)}</span></small></span><span class="resume-go">Resume →</span></button>`;
+    h += `<button class="resume" data-a="resume"><span class="live-tag">${act.len != null ? 'PAST' : act.pausedAt ? 'PAUSED' : 'LIVE'}</span><span class="resume-t"><b>${esc(act.title)}</b><small>${plural(act.exercises.length, 'exercise')} · <span id="resume-time">${act.len != null ? fmtDate(act.start) : clock(elapsedMs(act) / 1000)}</span></small></span><span class="resume-go">Resume →</span></button>`;
   } else {
     h += `<h2>Start a workout</h2>
       <form class="row" data-s="start"><input name="title" placeholder="Name it (optional)" autocomplete="off" enterkeyhint="go" aria-label="Workout name"><button class="btn primary">Start →</button></form>

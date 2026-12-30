@@ -9,7 +9,7 @@ function card(w) {
   const vol = wVol(w);
   return `<article class="card hist">
     <button class="hist-main" data-a="open-workout" data-id="${w.id}">
-      <span class="hist-h"><b>${esc(w.title)}</b><span class="${w.end ? 'dur' : 'live-tag'}">${w.end ? mins(w.end - w.start) : 'LIVE'}</span></span>
+      <span class="hist-h"><b>${esc(w.title)}</b><span class="${w.end ? 'dur' : 'live-tag'}">${w.end ? mins(w.end - w.start) : w.pausedAt ? 'PAUSED' : 'LIVE'}</span></span>
       <small>${fmtDate(w.start, { weekday: true })} · ${fmtTime(w.start)} · ${plural(w.exercises.length, 'exercise')} · ${plural(wSets(w), 'set')}${vol ? ` · ${num(vol, 0)} lb` : ''}</small>
       <span class="hist-ex">${w.exercises.map((we) => `<span><b>${esc(exOf(we).name)}</b><i>${esc(fmtSets(doneSets(we)))}</i></span>`).join('')}</span>
     </button>

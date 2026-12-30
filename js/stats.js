@@ -359,12 +359,15 @@ function timedMs(w) {
 }
 // How long an unfinished workout has taken: its clock (or, for a past workout, the length it was
 // given), but never less than the timed exercises in it, which may have been typed in afterwards.
-export const elapsedMs = (w, now = Date.now()) => Math.max(w.len != null ? w.len : now - w.start, timedMs(w));
+// Pauses don't count: w.pausedAt = when the current pause began, w.idle = ms of pauses already over.
+export const clockMs = (w, now = Date.now()) => Math.max(0, (w.pausedAt || now) - w.start - (w.idle || 0));
+export const elapsedMs = (w, now = Date.now()) => Math.max(w.len != null ? w.len : clockMs(w, now), timedMs(w));
 // The start and end to save when it is finished. Extra time goes on the front of a live workout (it
 // really began earlier) and on the end of a past one, but an end is never put in the future.
+// With pauses, the end is start + time actually spent, so "end - start" is the workout's length everywhere.
 export function finishTimes(w, now = Date.now()) {
   const ms = elapsedMs(w, now);
-  const end = w.len != null ? Math.min(w.start + ms, Math.max(now, w.start + w.len)) : now;
+  const end = w.len != null ? Math.min(w.start + ms, Math.max(now, w.start + w.len)) : Math.min(now, w.start + ms);
   return { start: end - ms, end };
 }
 

@@ -1,6 +1,6 @@
 // The rules for building and changing a workout (no screen code here).
 import { state, uid, saveWorkout, activeWorkout, getEx, exOf, saveRoutine } from './store.js';
-import { ui, go, toast, primeAudio } from './core.js';
+import { ui, go, toast, primeAudio, syncWake } from './core.js';
 import { TYPES, FIELDS } from './lib.js';
 import { prevSession, sessions } from './stats.js';
 import { fmtDate, num, clock } from './util.js';
@@ -36,6 +36,30 @@ export function startPast({ title, start, len }) {
   ui.openId = w.id;
   go('log');
   return w;
+}
+
+// Pause: the workout clock, the rest timer and a running cardio timer all stop. Saved with the workout,
+// so it stays paused with the app closed and on a synced device. w.idle is kept after finishing, so
+// reopening soon afterwards doesn't bring the pauses back. s.held = a cardio timer to start again on resume.
+export function pauseWorkout(w) {
+  if (!w || w.end || isPast(w) || w.pausedAt) return false;
+  const now = Date.now();
+  w.pausedAt = now;
+  for (const we of w.exercises) for (const s of we.sets) if (s.run) { s.acc = Math.round((s.acc || 0) + (now - s.run) / 1000); delete s.run; s.held = true; }
+  ui.rest = null;
+  saveWorkout(w);
+  syncWake();
+  return true;
+}
+export function resumeWorkout(w) {
+  if (!w || !w.pausedAt) return false;
+  const now = Date.now();
+  w.idle = (w.idle || 0) + Math.max(0, now - w.pausedAt);
+  delete w.pausedAt;
+  for (const we of w.exercises) for (const s of we.sets) if (s.held) { delete s.held; s.run = now; }
+  saveWorkout(w);
+  syncWake();
+  return true;
 }
 
 export function startWorkout({ title, from } = {}) {

@@ -2,10 +2,10 @@
 import { state, saveWorkout, deleteWorkout, activeWorkout, getWorkout, exOf } from './store.js';
 import { ui, on, onChange, onSubmit, registerView, render, go, toast, confirmBox, promptBox, openPad, openSheet, closeSheet, startRest, primeAudio, badge, icons, tickHooks } from './core.js';
 import { TYPES, FIELDS } from './lib.js';
-import { lastNote, prevSession, exSummary, wVol, wSets, elapsedMs, finishTimes } from './stats.js';
+import { lastNote, prevSession, exSummary, wVol, wSets, elapsedMs, clockMs, finishTimes } from './stats.js';
 import { spark } from './charts.js';
 import { esc, num, clock, mins, fmtDate, fmtTime, fmtSet, fmtSets, plural } from './util.js';
-import { startWorkout, startPast, isPast, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank, oddNumbers, holdsLeft } from './workout.js';
+import { startWorkout, startPast, isPast, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank, oddNumbers, holdsLeft, pauseWorkout, resumeWorkout } from './workout.js';
 import { openPicker } from './exercises.js';
 import { shareText, shareImage, workoutText } from './share.js';
 import { coach, etaText } from './coach.js';
@@ -28,7 +28,7 @@ tickHooks.push(() => {
 // app is closed, and shows on a synced device. Typing the minutes by hand always still works.
 const isClockable = (ex) => (TYPES[ex.type] || TYPES.wr).fields.includes('m');
 const runSec = (s) => (s.acc || 0) + (s.run ? (Date.now() - s.run) / 1000 : 0);
-const clockSet = (we) => we.sets.findIndex((s) => s.run || s.acc);
+const clockSet = (we) => we.sets.findIndex((s) => s.run || s.acc || s.held);
 function stopwatch(we, ei) {
   const si = clockSet(we);
   const s = si >= 0 ? we.sets[si] : null;
@@ -52,7 +52,7 @@ tickHooks.push(() => {
 // Write the clock's time into its set (to the nearest 6 seconds, so minutes read 22.5, not 22.53)
 function clockInto(s) {
   const sec = runSec(s);
-  delete s.run; delete s.acc;
+  delete s.run; delete s.acc; delete s.held;
   if (sec < 1) return 0;
   s.t = Math.max(6, Math.round(sec / 6) * 6);
   delete s.sure;
@@ -60,6 +60,7 @@ function clockInto(s) {
 }
 on('cw-start', (el) => {
   const { w, we } = ctx(el);
+  if (resumeWorkout(w)) toast('Workout resumed');
   let si = clockSet(we);
   if (si < 0) si = we.sets.findIndex((x) => !x.done);
   if (si < 0) { we.sets.push(blank()); si = we.sets.length - 1; }
@@ -86,7 +87,7 @@ on('cw-stop', (el) => {
   // Minutes only (Matt, a walk): that is the whole set, so tick it. Distance + minutes: leave the
   // distance to the person (last time's shows in grey, and ✓ takes it as it is).
   const more = typeKeys(ex).some((k) => k !== 't');
-  if (!more) { s.done = true; startRest(state.settings.rest); }
+  if (!more) { s.done = true; resumeWorkout(w); startRest(state.settings.rest); }
   saveWorkout(w); render();
   toast(more ? `${minTxt} filled in. Check the distance, then tap ✓` : `${minTxt} logged`, 4000);
 });
@@ -175,10 +176,10 @@ registerView('log', () => {
       <div class="stack"><button class="btn primary big" data-a="start-now">Start an empty workout</button><button class="btn big" data-a="go" data-tab="library" data-lib="routines">Choose a routine</button><button class="btn big" data-a="past-open">Log a past workout</button>${last ? `<button class="btn big" data-a="open-workout" data-id="${last.id}">Open my last workout</button>` : ''}</div></div>`;
   }
   const live = !w.end;
-  const past = isPast(w);
+  const past = isPast(w), paused = live && !!w.pausedAt;
   const vol = wVol(w), sets = wSets(w);
   const meta = [live && !past ? `Started ${fmtTime(w.start)}` : `${fmtDate(w.start, { weekday: true })} · ${fmtTime(w.start)}`];
-  meta.push(past ? mins(elapsedMs(w)) : live ? `<span class="elapsed">Elapsed <b id="elapsed">${clock(elapsedMs(w) / 1000)}</b></span>` : mins(w.end - w.start));
+  meta.push(past ? mins(elapsedMs(w)) : live ? `<span class="elapsed">${paused ? 'Paused at' : 'Elapsed'} <b id="elapsed">${clock(elapsedMs(w) / 1000)}</b></span>` : mins(w.end - w.start));
   meta.push(plural(sets, 'set'));
   if (vol) meta.push(`${num(vol, 0)} lb`);
   // Mostly timed holds (a stretching or yoga session): offer to count them down
@@ -192,10 +193,10 @@ registerView('log', () => {
     <div class="wmeta">${meta.map((m) => `<span>${m}</span>`).join('')}</div>
     ${past ? `<p class="past-note">Logging a past workout. Add what you did, tick each set, then save it. <button class="link" data-a="past-edit">Change day or time</button></p>` : live ? eta(w) : ''}
     ${live
-    ? `<div class="row"><button class="btn primary grow" data-a="w-finish">${past ? 'Save to History' : 'Finish workout'}</button><button class="btn danger-text" data-a="w-discard">Discard</button></div>${guide}`
+    ? `${paused ? `<p class="past-note" role="status">Paused since ${fmtTime(w.pausedAt)}. This time won't count.</p>` : ''}<div class="row w-acts">${paused ? `<button class="btn primary grow" data-a="w-resume">${icons.play}Resume</button><button class="btn" data-a="w-finish">Finish</button>` : `<button class="btn primary grow" data-a="w-finish">${past ? 'Save to History' : 'Finish workout'}</button>${past ? '' : `<button class="btn" data-a="w-pause">${icons.pause}Pause</button>`}`}<button class="btn danger-text" data-a="w-discard">Discard</button></div>${guide}`
     : `<div class="row acts"><button class="btn" data-a="w-share">${icons.share}Share</button><button class="btn" data-a="w-repeat">Repeat</button><button class="btn" data-a="w-routine">Save routine</button><button class="btn" data-a="w-reopen">Reopen</button></div>`}
   </section>`;
-  if (live && !past) {
+  if (live && !past && !paused) {
     h += `<div class="restrow"><span class="lbl">REST</span>${[60, 90, 120, 180].map((s) => `<button class="pill" data-a="rest" data-sec="${s}">${clock(s)}</button>`).join('')}</div>`;
   }
   if (live) {
@@ -235,8 +236,8 @@ on('cell', (el) => {
   const start = s[def.key] ?? g;
   // For minutes, offer the time since this workout began as a one-tap answer
   const extra = [];
-  const since = Math.round((Date.now() - w.start) / 60000);
-  if (f === 'm' && since >= 1 && !isPast(w)) extra.push({ label: `Time since I started: ${since} min`, v: since });
+  const since = Math.round(clockMs(w) / 60000);
+  if (f === 'm' && since >= 1 && !isPast(w)) extra.push({ label: `Time since I started${w.idle || w.pausedAt ? ', less pauses' : ''}: ${since} min`, v: since });
   openPad({
     title: `${ex.name} · Set ${si + 1}`, field: f, extra, value: start == null ? null : start / sc,
     onDone: (v) => { s[def.key] = v == null ? null : Math.round(v * sc * 100) / 100; delete s.sure; saveWorkout(w); render(); },
@@ -252,6 +253,7 @@ on('set-done', (el) => {
   if (keys.every((k) => s[k] == null)) { toast('Enter a number for this set first'); el.parentElement.querySelector('.cell').click(); return; }
   s.done = true;
   saveWorkout(w);
+  if (resumeWorkout(w)) toast('Workout resumed'); // back at it: the clock should be too
   primeAudio();
   if (!isPast(w)) startRest(ex.cat === 'y' ? state.settings.restYoga : state.settings.rest);
   render();
@@ -472,7 +474,7 @@ export async function finishWorkout() {
   if (!w || w.end) return;
   // A cardio timer still going (or paused): stop it and count that set as done
   let clocked = false;
-  for (const we of w.exercises) for (const s of we.sets) if ((s.run || s.acc) && clockInto(s)) { s.done = true; clocked = true; }
+  for (const we of w.exercises) for (const s of we.sets) if ((s.run || s.acc || s.held) && clockInto(s)) { s.done = true; clocked = true; }
   if (clocked) { saveWorkout(w); render(); }
   if (!wSets(w)) {
     const ok = await confirmBox({ title: 'Nothing to save yet', body: 'No sets are marked complete, so finishing now discards this workout. Nothing will be saved to History.', ok: 'Discard workout', cancel: 'Keep going', danger: true });
@@ -498,6 +500,7 @@ export async function finishWorkout() {
   w.exercises = w.exercises.filter((e) => e.sets.length);
   Object.assign(w, finishTimes(w)); // a past workout keeps the day and length it was given; never shorter than its timed exercises
   delete w.len;
+  if (w.pausedAt) { w.idle = (w.idle || 0) + Date.now() - w.pausedAt; delete w.pausedAt; }
   state.workouts.sort((a, b) => b.start - a.start);
   ui.rest = null;
   saveWorkout(w);
@@ -516,6 +519,8 @@ export async function finishWorkout() {
   });
 }
 on('w-finish', finishWorkout);
+on('w-pause', () => { if (pauseWorkout(activeWorkout())) render(); });
+on('w-resume', () => { if (resumeWorkout(activeWorkout())) { primeAudio(); render(); } });
 
 // ── Logging a workout after the fact ──
 const p2 = (n) => String(n).padStart(2, '0');
@@ -578,7 +583,7 @@ on('w-reopen', () => {
   if (act && act.id !== w.id) { toast('Finish your workout in progress first'); return; }
   // Reopened hours or days later (to add something forgotten): keep its day and length, as a past workout.
   // Reopened soon after finishing: the clock carries on as before.
-  if (Date.now() - w.end > 3 * 3600e3) w.len = w.end - w.start;
+  if (Date.now() - w.end > 3 * 3600e3) { w.len = w.end - w.start; delete w.idle; }
   w.end = null;
   saveWorkout(w); render();
 });

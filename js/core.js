@@ -108,7 +108,7 @@ export function render() {
       ${icons[id]}<span>${label}${id === 'log' && act ? '<i class="live-dot" aria-label="workout in progress"></i>' : ''}</span>
     </button>`).join('');
   const showPill = act && ui.tab !== 'home' && !(ui.tab === 'log' && (!ui.openId || ui.openId === act.id));
-  $('#livepill').innerHTML = showPill ? `<button class="pill-live" data-a="resume"><b>${act.len != null ? 'PAST' : 'LIVE'}</b><span id="pill-time">${liveTime(act)}</span><span class="pill-name">${esc(act.title)}</span></button>` : '';
+  $('#livepill').innerHTML = showPill ? `<button class="pill-live" data-a="resume"><b>${act.len != null ? 'PAST' : act.pausedAt ? 'PAUSED' : 'LIVE'}</b><span id="pill-time">${liveTime(act)}</span><span class="pill-name">${esc(act.title)}</span></button>` : '';
   syncWake();
   tick();
 }
@@ -298,10 +298,17 @@ function clockBar(act) {
     show = e ? e.getBoundingClientRect().bottom < bar.offsetHeight : window.scrollY > 40;
   }
   if (show) {
-    if (!bar.firstChild) bar.innerHTML = '<button data-a="to-top" aria-label="Back to the top of the workout"><span class="cb-name"></span><span class="cb-l">Elapsed</span><b></b></button>';
+    if (!bar.firstChild) bar.innerHTML = '<button data-a="to-top" aria-label="Back to the top of the workout"><span class="cb-name"></span><span class="cb-l"></span><b></b></button><button class="cb-p"></button>';
     const name = bar.querySelector('.cb-name'), b = bar.querySelector('b'), t = liveTime(act);
     if (name.textContent !== act.title) name.textContent = act.title;
     if (b.textContent !== t) b.textContent = t;
+    const l = bar.querySelector('.cb-l'), p = bar.querySelector('.cb-p'), a = act.pausedAt ? 'w-resume' : 'w-pause';
+    if (p.dataset.a !== a) {
+      l.textContent = act.pausedAt ? 'Paused' : 'Elapsed';
+      p.dataset.a = a;
+      p.innerHTML = act.pausedAt ? icons.play : icons.pause;
+      p.setAttribute('aria-label', act.pausedAt ? 'Resume the workout' : 'Pause the workout');
+    }
   }
   if (bar.classList.contains('show') !== show) { bar.classList.toggle('show', show); bar.inert = !show; }
 }
@@ -343,7 +350,8 @@ setInterval(tick, 500);
 // Keep the screen on while a workout is in progress, and always during a guided session
 let wake = null;
 export async function syncWake() {
-  const want = ((!!activeWorkout() && state.settings.awake) || ui.guiding) && document.visibilityState === 'visible';
+  const act = activeWorkout();
+  const want = ((!!act && !act.pausedAt && state.settings.awake) || ui.guiding) && document.visibilityState === 'visible';
   try {
     if (want && !wake && navigator.wakeLock) {
       wake = await navigator.wakeLock.request('screen');

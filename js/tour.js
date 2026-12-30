@@ -49,7 +49,7 @@ const STEPS = [
   },
   {
     title: 'Rest timer and staying on time',
-    body: ['A rest timer starts each time you tap ✓. It sits at the bottom so nothing moves under your thumb. When you scroll down, your elapsed time stays in view at the top.', 'Set a session time target in Settings, say 45 minutes, and the workout tells you whether you\'re on track.'],
+    body: ['A rest timer starts each time you tap ✓. It sits at the bottom so nothing moves under your thumb. When you scroll down, your elapsed time stays in view at the top.', 'Need a break? Tap Pause. The clock stops, and that time is left out of the workout\'s length. Tap Resume, or just tick your next set, to carry on.', 'Set a session time target in Settings, say 45 minutes, and the workout tells you whether you\'re on track.'],
     art: () => `<div class="t-rest"><span class="rest-l">REST</span><b>1:12</b><span>/ 1:30</span><span class="grow"></span><span class="t-pill">+15s</span><span class="t-pill">Skip</span></div>
       <div class="whead"><div class="wmeta"><span>Started 6:32 AM</span><span>Elapsed <b>29:10</b></span><span>11 sets</span></div><div class="eta">About 14 min left · on track for 43 min of your 45</div></div>`,
   },

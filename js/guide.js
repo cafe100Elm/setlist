@@ -12,7 +12,7 @@ import { state, saveWorkout, activeWorkout, getEx, exOf } from './store.js';
 import { ui, on, openSheet, closeSheet, render, go, toast, icons, chime, say, hush, canSay, primeAudio, syncWake, setSetting } from './core.js';
 import { STRETCH } from './lib.js';
 import { esc, clock, plural } from './util.js';
-import { startWorkout, ghosts, isHold } from './workout.js';
+import { startWorkout, resumeWorkout, ghosts, isHold } from './workout.js';
 import { finishWorkout } from './log.js';
 
 const GAP = 5; // seconds to get into position before each hold
@@ -269,7 +269,7 @@ on('guide-time', (el) => {
   const sc2 = G.sheet.body.querySelector('.g-list');
   if (sc2) sc2.scrollTop = y;
 });
-on('guide-start', () => begin());
+on('guide-start', () => { if (resumeWorkout(activeWorkout())) render(); begin(); });
 on('guide-pause', () => pause(G.left == null));
 on('guide-skip', () => advance(1));
 on('guide-prev', () => {
