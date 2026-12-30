@@ -1,7 +1,7 @@
 // The exercise picker, the exercise detail pop-up, and the custom exercise form.
 import { state, uid, getEx, findExByName, allExercises, saveCustom, deleteCustom, originalEx, EDITABLE, activeWorkout } from './store.js';
 import { ui, on, onInput, onChange, onSubmit, openSheet, closeSheet, render, go, toast, confirmBox, badge, catIcon, icons } from './core.js';
-import { CATS, CAT_ORDER, TYPES, norm } from './lib.js';
+import { CATS, CAT_ORDER, TYPES, MUSCLES, listedMuscle, splitMuscles, norm } from './lib.js';
 import { exSummary, progress, sessions } from './stats.js';
 import { lineChart } from './charts.js';
 import { esc, num, clock, mins, fmtDate, fmtShort, fmtSets, plural } from './util.js';
@@ -99,6 +99,20 @@ on('pick-create', () => {
 });
 
 // ── Custom exercise form ──
+// Chosen from a set list (as many as apply), never typed. An older typed-in group that matches
+// nothing on the list stays as that one exercise's own extra choice, so saving another change can't lose it.
+function musclePick(now) {
+  const cur = [...new Set(splitMuscles(now).map((m) => listedMuscle(m) || m))];
+  const extra = cur.filter((m) => !listedMuscle(m));
+  const chip = (m) => `<label class="mus-chip"><input type="checkbox" name="muscle" value="${esc(m)}" data-c="custom-muscle"${cur.includes(m) ? ' checked' : ''}><span>${esc(m)}</span></label>`;
+  const group = (g, names) => `<div class="mus-g" role="group" aria-label="${g}"><b>${g}</b><div>${names.map(chip).join('')}</div></div>`;
+  return `<details class="mus"><summary><span id="mus-now">${esc(cur.join(', ') || MUSCLE_NONE)}</span></summary>
+    <div class="mus-list">${extra.length ? group('Typed earlier', extra) : ''}${MUSCLES.map(([g, names]) => group(g, names)).join('')}</div></details>`;
+}
+const MUSCLE_NONE = 'Choose muscle groups';
+const chosenMuscles = (form) => new FormData(form).getAll('muscle').join(', ');
+onChange('custom-muscle', (el) => { el.form.querySelector('#mus-now').textContent = chosenMuscles(el.form) || MUSCLE_NONE; });
+
 let F = null;
 export function openCustomForm({ ex = null, name = '', onSave } = {}) {
   F = { ex, onSave };
@@ -111,7 +125,7 @@ export function openCustomForm({ ex = null, name = '', onSave } = {}) {
         <label class="fld"><span>Name</span><input name="name" value="${esc(v.name)}" placeholder="e.g. Landmine Press" required autocomplete="off"></label>
         <label class="fld"><span>Category</span><select name="cat" data-c="custom-cat">${CAT_ORDER.map((c) => `<option value="${c}"${v.cat === c ? ' selected' : ''}>${CATS[c].name}</option>`).join('')}</select></label>
         <label class="fld"><span>How it's logged</span><select name="type">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}"${v.type === k ? ' selected' : ''}>${t.name}</option>`).join('')}</select></label>
-        <label class="fld"><span>Muscle group <i>optional</i></span><input name="muscle" value="${esc(v.muscle || '')}" placeholder="e.g. Shoulders" autocomplete="off"></label>
+        <div class="fld"><span>Muscle groups <i>optional, pick all that apply</i></span>${musclePick(v.muscle)}</div>
         <label class="fld"><span>Equipment <i>optional</i></span><input name="equip" value="${esc(v.equip || '')}" placeholder="e.g. Barbell" autocomplete="off"></label>
         <label class="fld"><span>Instructions <i>optional</i></span><textarea name="cue" rows="2" placeholder="A form cue to remember">${esc(v.cue || '')}</textarea></label>
         ${ex && ex.builtin ? '<p class="hint">This is a built-in exercise. Your changes are for your app only: everyone else keeps the original. All your logged sets stay.</p>' : ''}
@@ -132,7 +146,7 @@ onSubmit('custom', (form) => {
     if (old.archived && !F.ex) { F.ex = old; old.archived = false; }
     else { toast(norm(old.name) === norm(name) ? 'An exercise with that name already exists' : `That's another name for “${old.name}”, already in the library`); return; }
   }
-  const vals = { name, cat: form.cat.value, type: form.type.value, muscle: form.muscle.value.trim(), equip: form.equip.value.trim(), cue: form.cue.value.trim() };
+  const vals = { name, cat: form.cat.value, type: form.type.value, muscle: chosenMuscles(form), equip: form.equip.value.trim(), cue: form.cue.value.trim() };
   const cb = F.onSave;
   let ex = F.ex;
   if (ex && ex.builtin) {

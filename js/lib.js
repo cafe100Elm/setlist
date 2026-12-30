@@ -332,6 +332,29 @@ export const PLANS = [
   },
 ];
 
+// The muscle groups a person can choose from in the exercise form. Every name used by a
+// built-in or by guessMuscle() must be here; the body map (bodymap.js MAP) reads the same names.
+export const MUSCLES = [
+  ['Upper body', ['Chest', 'Back', 'Upper back', 'Lats', 'Traps', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Grip', 'Neck']],
+  ['Core', ['Core', 'Abs', 'Obliques', 'Lower back']],
+  ['Lower body', ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Adductors', 'Hips', 'Hip flexors']],
+  ['General', ['Full body', 'Cardio', 'Mobility', 'Spine', 'Balance', 'Recovery', 'Other']],
+];
+// Other words for the same group, typed back when the form was a free text box
+const MUSCLE_AKA = {
+  quad: 'Quads', quadriceps: 'Quads', hamstring: 'Hamstrings', calf: 'Calves', glute: 'Glutes', 'inner thighs': 'Adductors',
+  pecs: 'Chest', shoulder: 'Shoulders', delts: 'Shoulders', bicep: 'Biceps', tricep: 'Triceps', abdominals: 'Abs',
+};
+// The listed name for whatever was typed ("chest " → "Chest"), or '' when nothing on the list matches
+export function listedMuscle(text) {
+  const n = norm(text);
+  return MUSCLES.flatMap(([, names]) => names).find((m) => norm(m) === n) || (Object.hasOwn(MUSCLE_AKA, n) ? MUSCLE_AKA[n] : '');
+}
+
+// An exercise can work several groups: they are stored in `muscle` as one text, "Chest, Triceps"
+// (still plain text, so sync, backups and older copies of the app read it as before).
+export const splitMuscles = (text) => String(text || '').split(/[,/&+]|\band\b/i).map((x) => x.trim()).filter(Boolean);
+
 // Guess a muscle group from an exercise name (used for imported exercises
 // that arrive without one). Order matters: more specific phrases first.
 const MUSCLE_RULES = [

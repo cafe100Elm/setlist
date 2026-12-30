@@ -2,7 +2,7 @@
 import { state, saveWorkout, deleteWorkout, activeWorkout, getWorkout, exOf } from './store.js';
 import { ui, on, onChange, onSubmit, registerView, render, go, toast, confirmBox, promptBox, openPad, openSheet, closeSheet, startRest, primeAudio, badge, icons, tickHooks } from './core.js';
 import { TYPES, FIELDS } from './lib.js';
-import { prevSession, exSummary, wVol, wSets, elapsedMs, finishTimes } from './stats.js';
+import { lastNote, prevSession, exSummary, wVol, wSets, elapsedMs, finishTimes } from './stats.js';
 import { spark } from './charts.js';
 import { esc, num, clock, mins, fmtDate, fmtTime, fmtSet, fmtSets, plural } from './util.js';
 import { startWorkout, startPast, isPast, addExercise, ghosts, newRecords, routineFromWorkout, typeKeys, blank, oddNumbers, holdsLeft } from './workout.js';
@@ -107,6 +107,7 @@ function exCard(w, we, ei, live, odd) {
   const ex = exOf(we);
   const fields = (TYPES[ex.type] || TYPES.wr).fields;
   const prev = prevSession(we.exId, w);
+  const old = we.note ? null : lastNote(we.exId, w); // one note at a time: this workout's, else the latest earlier one
   const sum = exSummary(we.exId);
   const g = live ? ghosts(w, we) : [];
   let hist = '';
@@ -115,7 +116,6 @@ function exCard(w, we, ei, live, odd) {
     if (sum.best) bits.push(`<span><b>Best</b> ${num(sum.best.w)}${sum.best.r ? '×' + sum.best.r : ''} (${fmtDate(sum.best.at)})</span>`);
     else if (sum.longest) bits.push(`<span><b>Best</b> ${clock(sum.longest.t)} (${fmtDate(sum.longest.at)})</span>`);
     bits.push(`<span>${plural(sum.count, 'session')}</span>`);
-    if (prev.we.note) bits.push(`<span class="last-note"><b>Last note</b> ${esc(prev.we.note.length > 90 ? prev.we.note.slice(0, 90) + '…' : prev.we.note)}</span>`);
     // The little bars: the heaviest weight in each of the last workouts, newest on the right.
     // The numbers after them (first → latest) are what make the picture readable.
     const lifted = sum.trend.filter(Boolean);
@@ -154,7 +154,7 @@ function exCard(w, we, ei, live, odd) {
       </span>
     </div>
     <div class="ex-sub">${badge(ex.cat)}<span>${esc([ex.muscle, ex.equip].filter(Boolean).join(' · '))}</span></div>
-    ${we.note ? `<button class="ex-note" data-a="ex-note" data-ei="${ei}" aria-label="Note for ${esc(ex.name)}. Tap to change"><b>Note</b><span>${esc(we.note)}</span></button>` : ''}
+    ${we.note ? `<button class="ex-note" data-a="ex-note" data-ei="${ei}" aria-label="Note for ${esc(ex.name)}. Tap to change"><b>Note</b><span>${esc(we.note)}</span></button>` : old ? `<button class="ex-note old" data-a="ex-note" data-ei="${ei}" aria-label="Last note for ${esc(ex.name)}, ${fmtDate(old.at)}: ${esc(old.note)}. Tap to add a new note"><b>${fmtDate(old.at)}</b><span>${esc(old.note)}</span></button>` : ''}
     ${hist}${aim}
     <div class="sets">
       <div class="srow shead" style="--n:${fields.length}"><span>SET</span><span>PREVIOUS</span>${fields.map((f) => `<span>${FIELDS[f].head}</span>`).join('')}<span>${live ? '✓' : ''}</span></div>
@@ -298,10 +298,12 @@ on('ex-add', () => openPicker({
 
 // A note for one exercise in this workout (the box at the bottom is for the whole workout)
 on('ex-note', (el) => {
-  const { we, ex } = ctx(el);
+  const { w, we, ex } = ctx(el);
+  const old = lastNote(we.exId, w);
   openSheet({
     cls: 'dialog',
     html: `<h3>Note · ${esc(ex.name)}</h3>
+      ${old ? `<div class="ex-note old"><b>${fmtDate(old.at)}</b><span>${esc(old.note)}</span></div>` : ''}
       <form data-s="ex-note" data-ei="${+el.dataset.ei}"><label class="fld"><span>For this exercise, in this workout</span><textarea name="v" rows="3" maxlength="500" placeholder="Seat setting, how it felt, what to change next time">${esc(we.note || '')}</textarea></label>
       <p class="muted small">It shows next time you do ${esc(ex.name)}. Clear the box and save to remove it.</p>
       <div class="row end"><button type="button" class="btn" data-a="sheet-close">Cancel</button><button class="btn primary">Save note</button></div></form>`,

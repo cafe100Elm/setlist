@@ -2,6 +2,7 @@
 // Results are cached until something changes (state.rev).
 import { state, exOf, getEx } from './store.js';
 import { dayKey, startOfDay, startOfWeek, addDays } from './util.js';
+import { splitMuscles, listedMuscle } from './lib.js';
 
 // Normally the numbers come from this person's own log. withLog() runs the same
 // calculations over another list instead (a friend's shared workouts, in Insights).
@@ -46,6 +47,18 @@ function sessionIndex() {
 export const sessions = (exId) => sessionIndex().get(exId) || [];
 // The most recent time this exercise was done before the given workout
 export const prevSession = (exId, w) => sessions(exId).find((s) => s.w.id !== w.id && s.at < w.start) || null;
+
+// The newest note on this exercise from before the given workout, however many sessions ago → { note, at } or null
+const noteIndex = () => M('notes', () => {
+  const map = new Map();
+  for (const w of log()) for (const we of w.exercises) {
+    if (!we.note) continue;
+    if (!map.has(we.exId)) map.set(we.exId, []);
+    map.get(we.exId).push({ note: we.note, at: w.start, id: w.id });
+  }
+  return map;
+});
+export const lastNote = (exId, w) => (noteIndex().get(exId) || []).filter((n) => n.id !== w.id && n.at < w.start).sort((a, b) => b.at - a.at)[0] || null;
 
 export function exSummary(exId) {
   return M('sum:' + exId, () => {
@@ -246,10 +259,14 @@ export function muscles() {
     const m = new Map();
     for (const x of exTotals()) {
       if (!x.vol) continue;
-      const o = m.get(x.muscle) || { muscle: x.muscle, vol: 0, sessions: 0, top: null };
-      o.vol += x.vol; o.sessions += x.sessions;
-      if (!o.top || x.vol > o.top.vol) o.top = { name: x.name, vol: x.vol };
-      m.set(x.muscle, o);
+      // an exercise with several groups counts in full toward each, as on the body map
+      const names = new Set(splitMuscles(x.muscle).map((n) => listedMuscle(n) || n));
+      for (const muscle of names) {
+        const o = m.get(muscle) || { muscle, vol: 0, sessions: 0, top: null };
+        o.vol += x.vol; o.sessions += x.sessions;
+        if (!o.top || x.vol > o.top.vol) o.top = { name: x.name, vol: x.vol };
+        m.set(muscle, o);
+      }
     }
     return [...m.values()].sort((a, b) => b.vol - a.vol);
   });

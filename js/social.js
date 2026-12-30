@@ -140,7 +140,7 @@ function pubRows(d) {
   if (!Array.isArray(rows)) return [];
   return rows.filter((r) => r && typeof r === 'object' && r.n).slice(0, 40).map((r) => {
     const name = String(r.n).slice(0, 60);
-    let muscle = typeof r.m === 'string' ? r.m.slice(0, 30) : '';
+    let muscle = typeof r.m === 'string' ? r.m.slice(0, 240) : '';
     if (!muscle) { const id = findExByName(name); muscle = (id && (getEx(id) || {}).muscle) || guessMuscle(name) || 'Other'; }
     const exId = 'friend:' + name.toLowerCase();
     return { exId, name, sets: parseSets(r.s), pubEx: { id: exId, name, cat: typeof r.c === 'string' && Object.hasOwn(CATS, r.c) ? r.c : 'f', muscle } };
@@ -242,7 +242,7 @@ function feedDoc(w, lv) {
       if (!sets.length) continue;
       const ex = exOf(we);
       // m = the muscle, k = working sets (warm-ups left out): what the body map on a friend's screen needs
-      rows.push({ n: String(ex.name).slice(0, 60), c: ex.cat, s: fmtSets(sets).slice(0, 160), m: String(ex.muscle || '').slice(0, 30), k: sets.filter((x) => x.kind !== 'w').length });
+      rows.push({ n: String(ex.name).slice(0, 60), c: ex.cat, s: fmtSets(sets).slice(0, 160), m: String(ex.muscle || '').slice(0, 240), k: sets.filter((x) => x.kind !== 'w').length });
     }
     doc.d = JSON.stringify(rows);
   }

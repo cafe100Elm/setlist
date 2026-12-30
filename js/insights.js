@@ -74,7 +74,7 @@ function numbers(f) {
   const ms = muscles().slice(0, 12);
   if (ms.length) {
     const max = ms[0].vol;
-    h += `<section class="card"><div class="card-h"><h2>Muscle focus</h2>${f ? '' : '<button class="more" data-a="bm-open" data-v="worked">Body map →</button>'}</div><p class="muted">Pounds lifted, ${f ? 'all shared' : 'all time'}</p>
+    h += `<section class="card"><div class="card-h"><h2>Muscle focus</h2>${f ? '' : '<button class="more" data-a="bm-open" data-v="worked">Body map →</button>'}</div><p class="muted">Pounds lifted, ${f ? 'all shared' : 'all time'}. An exercise that works several groups counts toward each.</p>
       <div class="hbars">${ms.map((m) => `<div class="hbar"><div class="hbar-t"><b>${esc(m.muscle)}</b><span>${abbr(m.vol)} lb · ${plural(m.sessions, 'session')}</span></div>
         <div class="hbar-b"><i style="width:${Math.max(2, (m.vol / max) * 100)}%"></i></div><small>Top lift: ${esc(m.top.name)} (${abbr(m.top.vol)} lb)</small></div>`).join('')}</div>
     </section>`;

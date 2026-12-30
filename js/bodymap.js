@@ -9,7 +9,7 @@
 import { state, getEx, exOf, allExercises, saveRoutine, uid } from './store.js';
 import { ui, on, onChange, render, go, toast, promptBox, badge, icons } from './core.js';
 import { sessions } from './stats.js';
-import { norm } from './lib.js';
+import { norm, splitMuscles } from './lib.js';
 import { esc, plural, fmtDate, startOfDay, addDays, dayKey } from './util.js';
 import { startWorkout, addExercise } from './workout.js';
 import { timeChip } from './coach.js';
@@ -45,7 +45,8 @@ const MAP = {
   'lower back': ['lowerBack'], spine: ['upperBack', 'lowerBack'], traps: ['traps'],
   grip: ['forearms'], forearms: ['forearms'], neck: ['neck'], hips: ['hipFlexors', 'glutes'], 'hip flexors': ['hipFlexors'],
 };
-export const regionsOf = (muscle) => MAP[norm(muscle)] || [];
+// Several groups ("Chest, Triceps") light up all of theirs, each once.
+export const regionsOf = (muscle) => MAP[norm(muscle)] || [...new Set(splitMuscles(muscle).flatMap((m) => MAP[norm(m)] || []))];
 const STRENGTH = new Set(['m', 'f', 'b']);
 
 // ── Drawing ──
