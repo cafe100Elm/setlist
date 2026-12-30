@@ -37,6 +37,26 @@ export function init() {
   return loading;
 }
 
+// ── A connection that has quietly died ──
+// When a phone locks or switches apps, its connection to the cloud can be cut without the app being told.
+// It then waits on that dead line: nothing it sends arrives, and nothing new comes in. Starting the
+// connection again fixes both. Nothing is lost: unsent changes are kept and sent on the new one.
+let restarted = 0, restarting = null;
+export function reconnect() {
+  if (!db || restarting || Date.now() - restarted < 5000) return restarting || Promise.resolve();
+  restarted = Date.now();
+  restarting = fs.disableNetwork(db).catch(() => {}).then(() => fs.enableNetwork(db)).catch((e) => console.warn('Sync: reconnecting failed', e)).then(() => { restarting = null; });
+  return restarting;
+}
+// Waits for the server to confirm something sent. If no answer comes while the app is open on screen, starts
+// the connection again: after 15 seconds, then less and less often, so a slow signal still gets its chance.
+function confirmed(sent) {
+  let t = 0, ms = 15000;
+  const again = () => { t = setTimeout(() => { if (document.visibilityState === 'visible' && navigator.onLine !== false) { reconnect(); ms = Math.min(ms * 2, 240000); } again(); }, ms); };
+  again();
+  return sent.finally(() => clearTimeout(t));
+}
+
 // Calls back with { uid, email, name } when signed in, or null when not.
 export const onUser = (cb) => fa.onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, email: u.email || '', name: u.displayName || '' } : null));
 
@@ -140,7 +160,7 @@ export async function write(uid, items) {
   for (const it of items) {
     batch.set(fs.doc(db, 'users', uid, it.list, it.id), { u: it.u, del: !!it.del, d: it.del ? '' : it.d, s: fs.serverTimestamp() });
   }
-  await batch.commit();
+  await confirmed(batch.commit());
 }
 
 // ── Plain helpers for the small shared documents that following uses ──
@@ -157,8 +177,8 @@ export async function getWhere(path, field, value) {
   const s = await fs.getDocs(fs.query(fs.collection(db, ...path.split('/')), fs.where(field, '==', value)));
   return s.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
-export const put = (path, data, merge) => fs.setDoc(ref(path), data, merge ? { merge: true } : {});
-export const patch = (path, data) => fs.updateDoc(ref(path), data);
+export const put = (path, data, merge) => confirmed(fs.setDoc(ref(path), data, merge ? { merge: true } : {}));
+export const patch = (path, data) => confirmed(fs.updateDoc(ref(path), data));
 // Change one field inside a map (keys = the way down to it), leaving the rest alone.
 export const patchIn = (path, keys, value) => fs.updateDoc(ref(path), new fs.FieldPath(...keys), value);
 export const remove = (path) => fs.deleteDoc(ref(path));

@@ -434,7 +434,14 @@ export function initSync() {
   onLocalChange(localChange);
   if (!cloud.configured()) return;
   window.addEventListener('online', wake);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); else if (user) flush(); });
+  // Back on screen after a while away: the old connection may be dead without anyone noticing, so start a fresh one.
+  let away = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') { away = Date.now(); if (user) flush(); return; }
+    if (user && away && Date.now() - away > 10000) cloud.reconnect();
+    away = 0;
+    wake();
+  });
   // Came back to the page with the Back button after leaving for Google's sign-in page: don't sit on "Connecting…"
   window.addEventListener('pageshow', (e) => { if (e.persisted && phase === 'starting' && !user) resetSignIn(); });
   if (state.sync.on || state.sync.wait || cloud.returning() || cloud.landing()) connect();

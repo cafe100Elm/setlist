@@ -248,13 +248,21 @@ function feedDoc(w, lv) {
   }
   return doc;
 }
-let pubT = 0, publishing = false, pubAgain = false;
-function queuePublish(ms = 2500) { clearTimeout(pubT); pubT = setTimeout(publish, ms); }
+let pubT = 0, pubDue = 0, publishing = false, pubAgain = false;
+// A later request never pushes back one that is already due sooner.
+function queuePublish(ms = 2500) {
+  const due = Date.now() + ms;
+  if (pubT && pubDue <= due) return;
+  clearTimeout(pubT);
+  pubDue = due;
+  pubT = setTimeout(publish, ms);
+}
 // Make the published copy match the latest workouts on this device. Only when
 // sync has fully caught up, so a device that is behind can't publish stale work
 // or take down a workout it simply hasn't received yet.
 async function publish() {
   clearTimeout(pubT);
+  pubT = 0;
   if (publishing) { pubAgain = true; return; } // something changed meanwhile: go round once more afterwards
   if (!run || !run.member || !run.mineReady || navigator.onLine === false) return;
   if (syncInfo().phase !== 'live' || !soc.followers.some((f) => f.st === 'ok')) return;
@@ -265,7 +273,7 @@ async function publish() {
   for (const w of state.workouts.slice(0, FEED_N)) {
     if (!w.end && w.len != null) continue; // a past workout still being filled in: not "working out now"
     const d = have.get(w.id);
-    const same = d && d.lv === lv && (w.end ? d.e === w.end && d.u === (w.u || 0) && (lv !== 'f' || !d.d || d.d.includes('"m":')) : !d.e && d.title === String(w.title || 'Workout').slice(0, 80));
+    const same = d && d.lv === lv && (w.end ? d.e === w.end && d.u === (w.u || 0) && (lv !== 'f' || !d.d || d.d === '[]' || d.d.includes('"m":')) : !d.e && d.title === String(w.title || 'Workout').slice(0, 80));
     if (!same) jobs.push(cloud.put(`users/${uid}/feed/${w.id}`, feedDoc(w, lv), true)); // "true" keeps the cheers already on it
   }
   const ids = new Set(state.workouts.map((w) => w.id));
@@ -446,7 +454,7 @@ function check() {
   if (run.member) queuePublish();
 }
 function wake() {
-  if (document.visibilityState === 'hidden') return;
+  if (document.visibilityState === 'hidden') { if (run && run.member) publish(); return; } // leaving: send what's waiting now, the phone may stop the app
   if (broken && syncUser()) { stop(); check(); } else if (run && run.member) queuePublish(1500);
 }
 
@@ -460,7 +468,10 @@ export async function initSocial() {
   onSyncData(() => queuePublish());
   onLocalChange((list, id, del) => {
     if (!run || !run.member) return;
-    if (list === 'workouts' || list === 'settings') queuePublish(del ? 300 : 2500);
+    // Finished or deleted: tell followers straight away, before the phone is locked or put down
+    const w = list === 'workouts' && !del && state.workouts.find((x) => x.id === id);
+    const over = w && w.end && soc.mine.some((d) => d.id === id && !d.e);
+    if (list === 'workouts' || list === 'settings') queuePublish(del || over ? 100 : 2500);
   });
   window.addEventListener('online', wake);
   document.addEventListener('visibilitychange', wake);
