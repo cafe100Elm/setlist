@@ -78,7 +78,7 @@ function body() {
   return `
     <div class="sheet-top"><div class="sheet-head"><h3>Settings &amp; data</h3><button class="btn sm" data-a="sheet-close">Done</button></div></div>
     <div class="sheet-scroll settings">
-      <section><h4>How to use Setlist</h4><p class="muted">A two-minute walkthrough of logging, the coach, time targets, plans and backups.</p><button class="btn primary big" data-a="tour-open">Take the tour</button></section>
+      <section><h4>How to use Setlist</h4><p class="muted">A two-minute walkthrough of logging, the coach, time targets, plans and backups.</p><div class="row"><button class="btn primary grow" data-a="tour-open">Take the tour</button><button class="btn" data-a="news-all">What's new</button></div></section>
 
       <section id="sec-install"><h4>Install on your phone</h4>${installHelp()}</section>
 

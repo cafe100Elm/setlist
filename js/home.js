@@ -11,6 +11,7 @@ import { approxMin } from './coach.js';
 import { guidedMin } from './guide.js';
 import { friendsCard } from './friends.js';
 import { aiCard } from './ai.js';
+import { newsLine } from './tour.js';
 
 export const workoutRow = (w) => {
   const cats = [...new Set(w.exercises.map((e) => exOf(e).cat))].slice(0, 4);
@@ -40,7 +41,7 @@ registerView('home', () => {
   if (!state.settings.tourSeen) {
     h += `<section class="card install"><div><b>See how Setlist works</b><p>A two-minute tour: logging, the coach, time targets, plans and backups.</p></div>
       <div class="row"><button class="btn primary sm" data-a="tour">Take the tour</button><button class="btn sm" data-a="tour-skip">Not now</button></div></section>`;
-  }
+  } else h += newsLine(); // what changed lately, for people who already know the app
   h += planToday();
   h += friendsCard();
 

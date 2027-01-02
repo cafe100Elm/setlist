@@ -807,3 +807,22 @@ i.bm-l0, span.bm-l0 { background: var(--bm0); }
 .ai-table th:first-child { text-align: left; padding-left: 0; overflow-wrap: anywhere; }
 .ai-table .me > * { font-weight: 800; }
 .ai-note { display: flex; flex-direction: column; gap: 8px; }
+
+/* What's new: one slim line on Home, gone once opened. The arrow nudges three times, then rests. */
+.news { display: flex; align-items: stretch; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.news-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 10px 4px 10px 14px; min-height: 44px; text-align: left; font-size: 14.5px; }
+.news-go b { font-weight: 800; }
+.news-n { color: var(--muted); font-size: 13px; }
+.news-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.news-arrow { margin-left: auto; color: var(--accent); font-weight: 800; font-size: 17px; animation: news-nudge 1.1s ease-in-out .6s 3; }
+.news-x { flex: none; width: 44px; color: var(--muted); font-size: 20px; line-height: 1; border-left: 1px solid var(--line); }
+@keyframes news-nudge { 50% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .news-arrow { animation: none; } }
+.news-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.news-list li { display: flex; flex-direction: column; gap: 2px; padding: 12px 2px; border-top: 1px solid var(--line); }
+.news-list li:first-child { border-top: 0; }
+.news-list small { color: var(--muted); font-size: 12px; }
+.news-list small b { color: var(--accent); font-weight: 800; }
+.news-list li > b { font-size: 15.5px; }
+.news-list p { margin: 0; color: var(--muted); font-size: 14px; }
+.news-list .link { align-self: flex-start; padding: 4px 0 0; }

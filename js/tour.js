@@ -2,6 +2,7 @@
 // with a small picture drawn from the app's own pieces (sample numbers only).
 // Opens from Home (first time) and from Settings → How to use Setlist.
 import { on, openSheet, closeSheet, go, setSetting, render, ui, icons, badge } from './core.js';
+import { state } from './store.js';
 import { barChart, spark } from './charts.js';
 import { bodySvg, keyHtml } from './bodymap.js';
 
@@ -35,7 +36,7 @@ const STEPS = [
     title: 'Last time, your best, and a note',
     body: ['Under each exercise name is a strip with what you did last time and your best set. The little bars are your top weight in each recent workout, newest on the right, with the first and latest weights beside them. Tap the strip or the name for the full history.',
       'The page icon at the top right keeps a note for that exercise, like a seat setting. Next time your latest note is there in fainter text with its date; tap it to type a new one. Followers never see notes.',
-      'Something labelled wrong? Tap the exercise name, then Edit. It works for built-in exercises too, changes only your own app, and can be reset.'],
+      'Something labelled wrong? Tap the exercise name, then Edit. It works for built-in exercises too, changes only your own app, and can be reset. Muscle groups are picked from a list: tick every one the exercise works.'],
     art: () => `<div class="card ex"><div class="ex-head"><span class="ex-name">Leg Press</span><span class="ex-acts"><span class="icon-btn sm on">${icons.note}</span></span></div>
       <span class="ex-note"><b>Note</b><span>Seat on 4. Felt strong.</span></span>
       <span class="ex-hist"><span><b>Last</b> Nov 25: 115×12 · 115×12</span><span><b>Best</b> 120×12 (Nov 27)</span><span class="trend"><small>Top weight, last 8 workouts</small>${spark([100, 105, 105, 110, 110, 115, 115, 120])}<small class="span">100 → 120 lb</small></span></span></div>`,
@@ -51,7 +52,8 @@ const STEPS = [
     title: 'Rest timer and staying on time',
     body: ['A rest timer starts each time you tap ✓. It sits at the bottom so nothing moves under your thumb. When you scroll down, your elapsed time stays in view at the top.', 'Need a break? Tap Pause. The clock stops, and that time is left out of the workout\'s length. Tap Resume, or just tick your next set, to carry on.', 'Set a session time target in Settings, say 45 minutes, and the workout tells you whether you\'re on track.'],
     art: () => `<div class="t-rest"><span class="rest-l">REST</span><b>1:12</b><span>/ 1:30</span><span class="grow"></span><span class="t-pill">+15s</span><span class="t-pill">Skip</span></div>
-      <div class="whead"><div class="wmeta"><span>Started 6:32 AM</span><span>Elapsed <b>29:10</b></span><span>11 sets</span></div><div class="eta">About 14 min left · on track for 43 min of your 45</div></div>`,
+      <div class="whead"><div class="wmeta"><span>Started 6:32 AM</span><span>Elapsed <b>29:10</b></span><span>11 sets</span></div><div class="eta">About 14 min left · on track for 43 min of your 45</div>
+        <div class="row w-acts"><span class="btn primary grow">Finish workout</span><span class="btn">${icons.pause}Pause</span></div></div>`,
   },
   {
     title: 'Routines know how long they take',
@@ -120,6 +122,48 @@ const STEPS = [
   },
 ];
 
+// What's new: the latest changes, newest first. Home shows a small "What's new" line until the person opens it
+// (settings.newsSeen = the newest date they have seen). Each item's "Show me" opens the tour at its step.
+// Add a line here when a change is worth knowing about; keep each to one sentence.
+export const NEWS = [
+  { d: '2026-12-30', t: 'Pause a workout', x: 'Tap Pause for a break: the clock, rest and cardio timers stop, and the break is left out.', step: 'Rest timer and staying on time' },
+  { d: '2026-12-30', t: 'Muscle groups from a list', x: 'When you edit an exercise, tick every muscle it works instead of typing one.', step: 'Last time, your best, and a note' },
+  { d: '2026-12-30', t: 'Your last note, with its date', x: 'An exercise shows its latest note from before, in fainter text, until you write a new one.', step: 'Last time, your best, and a note' },
+  { d: '2026-12-29', t: '"Working out now" clears properly', x: 'Friends see your workout finish straight away, even if your phone was locked.', step: 'Train with friends' },
+  { d: '2026-12-28', t: 'AI helper', x: 'Quick log by typing or talking, workout ideas, tips and a weekly recap. Needs sign-in.', step: 'The AI helper' },
+  { d: '2026-12-26', t: 'Your time stays in view', x: 'Scroll down a workout and the elapsed time stays at the top.', step: 'Rest timer and staying on time' },
+  { d: '2026-12-26', t: "Friends' Insights", x: 'Tap a friend\'s name at the top of Insights to see their charts.', step: 'See your progress' },
+  { d: '2026-12-21', t: 'Edit any exercise', x: 'Fix a name, category or muscle, even on built-in exercises. Only your app changes.', step: 'Last time, your best, and a note' },
+  { d: '2026-12-16', t: 'Log a past workout', x: 'Forgot one? Add it on the day you did it, from Home or History.', step: 'Start a workout' },
+];
+const latest = NEWS[0].d;
+const fresh = () => NEWS.filter((n) => n.d > (state.settings.newsSeen || ''));
+// The line on Home: only for people who already know the app (new people get the tour instead)
+export function newsLine() {
+  if (!state.settings.tourSeen) return '';
+  const n = fresh().length;
+  if (!n) return '';
+  return `<div class="news"><button class="news-go" data-a="news-open"><span class="news-dot" aria-hidden="true"></span><b>What's new</b><span class="news-n">${n === 1 ? '1 update' : n + ' updates'}</span><span class="news-arrow" aria-hidden="true">→</span></button><button class="news-x" data-a="news-hide" aria-label="Hide What's new">×</button></div>`;
+}
+function openNews() {
+  const isNew = new Set(fresh());
+  if (state.settings.newsSeen !== latest) setSetting('newsSeen', latest);
+  const day = (d) => new Date(d + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  openSheet({
+    cls: 'news-sheet',
+    html: `<div class="sheet-top"><div class="sheet-head"><h3>What's new</h3><button class="btn sm" data-a="sheet-close">Done</button></div></div>
+      <div class="sheet-scroll"><ul class="news-list">${NEWS.map((n, i) => `<li${isNew.has(n) ? ' class="on"' : ''}><small>${day(n.d)}${isNew.has(n) ? ' · <b>New</b>' : ''}</small><b>${n.t}</b><p>${n.x}</p><button class="link" data-a="news-show" data-i="${i}">Show me →</button></li>`).join('')}</ul></div>`,
+    onClose: () => render(),
+  });
+}
+on('news-open', openNews);
+on('news-hide', () => { setSetting('newsSeen', latest); render(); });
+on('news-show', (el) => {
+  const i = STEPS.findIndex((s) => s.title === NEWS[+el.dataset.i].step);
+  closeSheet();
+  openTour(Math.max(0, i));
+});
+
 let sheet = null;
 function html(i) {
   const s = STEPS[i];
@@ -138,10 +182,11 @@ function html(i) {
     </div>`;
 }
 
-export function openTour() {
-  ui.tour = 0;
+export function openTour(at = 0) {
+  ui.tour = at;
   if (!ui.tourSeenSet) { setSetting('tourSeen', true); ui.tourSeenSet = true; }
-  sheet = openSheet({ cls: 'tall tour', html: html(0), onClose: () => { sheet = null; render(); } });
+  if (!state.settings.newsSeen) setSetting('newsSeen', latest); // someone taking the tour has nothing to catch up on
+  sheet = openSheet({ cls: 'tall tour', html: html(at), onClose: () => { sheet = null; render(); } });
   // swipe left / right to move between steps
   let x0 = null;
   sheet.body.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
@@ -168,5 +213,6 @@ on('tour-go', () => {
   if (g.lib) ui.lib = g.lib;
   go(g.tab);
 });
-on('tour-skip', () => { setSetting('tourSeen', true); render(); });
+on('tour-skip', () => { setSetting('tourSeen', true); if (!state.settings.newsSeen) setSetting('newsSeen', latest); render(); });
+on('news-all', () => { closeSheet(); openNews(); });
 document.addEventListener('keydown', (e) => { if (sheet && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) step(e.key === 'ArrowRight' ? 1 : -1); });
